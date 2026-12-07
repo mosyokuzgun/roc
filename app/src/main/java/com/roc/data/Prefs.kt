@@ -1,0 +1,80 @@
+package com.roc.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+
+object Prefs {
+    private fun sp(c: Context) = c.getSharedPreferences("konum", Context.MODE_PRIVATE)
+
+    fun tracking(c: Context) = sp(c).getBoolean("tracking", false)
+    fun setTracking(c: Context, v: Boolean) = sp(c).edit().putBoolean("tracking", v).apply()
+
+    /** Akıllı pil modu: sabitken seyrek, hareket halindeyken sık kayıt. */
+    fun smart(c: Context) = sp(c).getBoolean("smart", true)
+    fun setSmart(c: Context, v: Boolean) = sp(c).edit().putBoolean("smart", v).apply()
+
+    fun movingSec(c: Context) = sp(c).getInt("movingSec", 15)
+    fun setMovingSec(c: Context, v: Int) = sp(c).edit().putInt("movingSec", v).apply()
+
+    fun stillMin(c: Context) = sp(c).getInt("stillMin", 5)
+    fun setStillMin(c: Context, v: Int) = sp(c).edit().putInt("stillMin", v).apply()
+
+    // ---- Uygulama kilidi ----
+    fun lockEnabled(c: Context) = sp(c).getBoolean("lock", true)
+    fun geocode(c: Context) = sp(c).getBoolean("geocode", true)
+    fun setGeocode(c: Context, v: Boolean) = sp(c).edit().putBoolean("geocode", v).apply()
+    fun setLockEnabled(c: Context, v: Boolean) = sp(c).edit().putBoolean("lock", v).apply()
+
+    /** Arka plandan dönüşte kilidin devreye gireceği süre (sn). 0 = hemen. */
+    fun lockAfterSec(c: Context) = sp(c).getInt("lockAfter", 0)
+    fun setLockAfterSec(c: Context, v: Int) = sp(c).edit().putInt("lockAfter", v).apply()
+
+    // ---- Akıllı özellikler ----
+    /** Bir yere varınca önceki ziyaretleri hatırlat. */
+    fun placeMemory(c: Context) = sp(c).getBoolean("placeMemory", true)
+    fun setPlaceMemory(c: Context, v: Boolean) = sp(c).edit().putBoolean("placeMemory", v).apply()
+
+    /** Gece eve varınca seçili kişiye SMS. Boş = kapalı. */
+    fun safePhone(c: Context) = sp(c).getString("safePhone", "") ?: ""
+    fun setSafePhone(c: Context, v: String) = sp(c).edit().putString("safePhone", v).apply()
+    fun safeFromHour(c: Context) = sp(c).getInt("safeFrom", 21)
+    fun setSafeFromHour(c: Context, v: Int) = sp(c).edit().putInt("safeFrom", v).apply()
+    fun safeLastDay(c: Context) = sp(c).getLong("safeLast", -1)
+    fun setSafeLastDay(c: Context, v: Long) = sp(c).edit().putLong("safeLast", v).apply()
+
+    fun steps(c: Context) = sp(c).getBoolean("steps", false)
+    fun setSteps(c: Context, v: Boolean) = sp(c).edit().putBoolean("steps", v).apply()
+    fun stepLast(c: Context) = sp(c).getFloat("stepLast", -1f)
+    fun setStepLast(c: Context, v: Float) = sp(c).edit().putFloat("stepLast", v).apply()
+
+    // ---- Bildirimler ----
+    /** Kalıcı kayıt bildiriminde bugünün özeti (km, durum). */
+    fun notifDetail(c: Context) = sp(c).getBoolean("notifDetail", true)
+    fun setNotifDetail(c: Context, v: Boolean) = sp(c).edit().putBoolean("notifDetail", v).apply()
+
+    fun dailySummary(c: Context) = sp(c).getBoolean("dailySummary", false)
+    fun setDailySummary(c: Context, v: Boolean) = sp(c).edit().putBoolean("dailySummary", v).apply()
+
+    fun weeklySummary(c: Context) = sp(c).getBoolean("weeklySummary", false)
+    fun setWeeklySummary(c: Context, v: Boolean) = sp(c).edit().putBoolean("weeklySummary", v).apply()
+
+    /** Özet bildirim saati (gün içi dakika). */
+    fun summaryMinute(c: Context) = sp(c).getInt("summaryMinute", 21 * 60)
+    fun setSummaryMinute(c: Context, v: Int) = sp(c).edit().putInt("summaryMinute", v).apply()
+
+    /** Konum uzun süre alınamazsa uyar. */
+    fun warnNoFix(c: Context) = sp(c).getBoolean("warnNoFix", true)
+    fun setWarnNoFix(c: Context, v: Boolean) = sp(c).edit().putBoolean("warnNoFix", v).apply()
+}
+
+/** Servis ile arayüz arasındaki canlı durum. */
+object TrackingState {
+    val running = MutableStateFlow(false)
+    val moving = MutableStateFlow(true)
+    val lastFix = MutableStateFlow(0L)
+}
+
+/** Sekmeler arası "şu güne git" isteği. */
+object NavBus {
+    val openDay = MutableStateFlow<java.time.LocalDate?>(null)
+}

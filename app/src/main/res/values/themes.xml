@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Roc" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+    <color name="bg">#FFF7F9F8</color>
+    <color name="icon_bg">#FF273242</color>
+</resources>

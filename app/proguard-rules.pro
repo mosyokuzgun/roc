@@ -1,0 +1,2 @@
+-keep class net.zetetic.** { *; }
+-keep class androidx.sqlite.** { *; }
