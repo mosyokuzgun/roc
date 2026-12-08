@@ -70,18 +70,19 @@ object Smart {
         notify(c, 1999, L("Tekrar hoş geldin"), text)
     }
 
-    /** Akşam saatinde mi? (başlangıç saatinden sabah 6'ya kadar). Gece yarısından sonrası önceki geceye sayılır. */
-    private fun nightOf(c: Context, now: Long): Long? {
+    /** Saat aralığında mı? Aralık gece yarısını aşabilir (ör. 21:00–06:00); o zaman sabahki kısım önceki güne sayılır. */
+    internal fun windowDay(now: Long, from: Int, to: Int): Long? {
         val z = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         val m = z.hour * 60 + z.minute
-        if (!(m >= Prefs.safeFromMin(c) || z.hour < 6)) return null
-        return (if (z.hour < 6) z.toLocalDate().minusDays(1) else z.toLocalDate()).toEpochDay()
+        val inside = if (from <= to) m in from until to else (m >= from || m < to)
+        if (!inside) return null
+        return (if (from > to && m < to) z.toLocalDate().minusDays(1) else z.toLocalDate()).toEpochDay()
     }
 
     private fun safeArrival(c: Context, lat: Double, lon: Double, now: Long) {
         val phone = Prefs.safePhone(c).trim()
-        if (phone.isEmpty() || !Home.near(lat, lon)) return
-        val night = nightOf(c, now) ?: return
+        if (phone.isEmpty() || !Prefs.safeArrive(c) || !Home.near(lat, lon)) return
+        val night = windowDay(now, Prefs.safeFromMin(c), Prefs.safeToMin(c)) ?: return
         if (Prefs.safeLastDay(c) == night) return
         val z = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         postSend(c, 1998, L("Eve vardın"), L("Eve vardım (%02d:%02d)").format(z.hour, z.minute))
@@ -95,7 +96,7 @@ object Smart {
             val phone = Prefs.safePhone(c).trim()
             if (phone.isEmpty() || !Prefs.safeDepart(c) || Home.near(lat, lon)) return
             val now = System.currentTimeMillis()
-            val night = nightOf(c, now) ?: return
+            val night = windowDay(now, Prefs.departFromMin(c), Prefs.departToMin(c)) ?: return
             if (Prefs.safeDepartLast(c) == night) return
             val z = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
             postSend(c, 1996, L("Yola çıktın"), L("Yola çıktım (%02d:%02d)").format(z.hour, z.minute))

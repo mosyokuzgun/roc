@@ -388,4 +388,10 @@ private val EN: Map<String, String> = hashMapOf(
     "Eve varınca ya da (açıksa) bir yerden çıkınca bildirim gelir; dokununca seçtiğin uygulama hazır mesajla açılır, sen gönderirsin. Numara boşsa kapalı." to "Arriving home or (if on) leaving a place shows a notification; tapping it opens your chosen app with a ready message for you to send. Off if no number.",
     "Otomatik başlatma" to "Autostart",
     "Pil kısıtlaması" to "Battery restriction",
+    "Eve varınca" to "Arriving home",
+    "\"Eve vardım\" mesajı hazırlanır" to "Prepares an \"I'm home\" message",
+    "Bir yerden çıkınca" to "Leaving a place",
+    "Ev dışında bir yerden ayrılınca \"Yola çıktım\" mesajı hazırlanır" to "Leaving a place other than home prepares an \"On my way\" message",
+    "varış" to "arrival",
+    "çıkış" to "leaving",
 )

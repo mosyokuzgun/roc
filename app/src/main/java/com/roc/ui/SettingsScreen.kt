@@ -1,6 +1,7 @@
 package com.roc.ui
 
 import android.Manifest
+import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ModalBottomSheet
@@ -321,7 +322,7 @@ fun SettingsScreen() {
             NotificationSettings(onChanged = { reconfigure() })
             SmartSettings("remind", onChanged = { reconfigure() })
         }
-        Group(L("Güvenli varış"), if (Prefs.safePhone(ctx).isBlank()) L("Kapalı") else L("Açık · ") + fmtMinute(Prefs.safeFromMin(ctx)) + " · " + Prefs.safePhone(ctx), Icons.Outlined.Home) {
+        Group(L("Güvenli varış"), if (Prefs.safePhone(ctx).isBlank()) L("Kapalı") else L("Açık · ") + listOfNotNull(if (Prefs.safeArrive(ctx)) L("varış") else null, if (Prefs.safeDepart(ctx)) L("çıkış") else null).joinToString(", "), Icons.Outlined.Home) {
             SmartSettings("safe")
         }
         Group(L("Gizlilik ve güvenlik"), (if (Prefs.lockEnabled(ctx)) L("Kilit açık") else L("Kilit kapalı")) + (if (Prefs.geocode(ctx)) L(" · adresler açık") else L(" · adresler kapalı")), Icons.Outlined.Lock) {
@@ -685,8 +686,7 @@ private fun SmartSettings(part: String, onChanged: () -> Unit = {}) {
     var memory by remember { mutableStateOf(Prefs.placeMemory(ctx)) }
     var steps by remember { mutableStateOf(Prefs.steps(ctx)) }
     var phone by remember { mutableStateOf(Prefs.safePhone(ctx)) }
-    var fromM by remember { mutableIntStateOf(Prefs.safeFromMin(ctx)) }
-    var depart by remember { mutableStateOf(Prefs.safeDepart(ctx)) }
+
     var health by remember { mutableStateOf(false) }
     val stepPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         steps = ok; Prefs.setSteps(ctx, ok); onChanged()
@@ -719,24 +719,14 @@ private fun SmartSettings(part: String, onChanged: () -> Unit = {}) {
                 Segments(listOf("whatsapp", "sms", "telegram"), channel, { when (it) { "sms" -> "SMS"; "telegram" -> "Telegram"; else -> "WhatsApp" } }) {
                     channel = it; Prefs.setSafeChannel(ctx, it)
                 }
-                // Başlangıç saati: kullanıcı seçer (sabah 6'ya kadar geçerli)
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable {
-                    android.app.TimePickerDialog(ctx, { _, h, m -> fromM = h * 60 + m; Prefs.setSafeFromMin(ctx, fromM) },
-                        fromM / 60, fromM % 60, android.text.format.DateFormat.is24HourFormat(ctx)).show()
-                }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(L("Başlangıç saati"), style = MaterialTheme.typography.bodyLarge)
-                        Text(L("%1\$s – 06:00 arası", fmtMinute(fromM)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(fmtMinute(fromM), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                }
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(L("Çıkarken de haber ver"), style = MaterialTheme.typography.bodyLarge)
-                        Text(L("Akşam bir yerden ayrılınca \"Yola çıktım\" mesajı hazırlanır"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(depart, { depart = it; Prefs.setSafeDepart(ctx, it) })
-                }
+                SafeRule(L("Eve varınca"), L("\"Eve vardım\" mesajı hazırlanır"),
+                    { Prefs.safeArrive(ctx) }, { Prefs.setSafeArrive(ctx, it) },
+                    { Prefs.safeFromMin(ctx) }, { Prefs.setSafeFromMin(ctx, it) },
+                    { Prefs.safeToMin(ctx) }, { Prefs.setSafeToMin(ctx, it) })
+                SafeRule(L("Bir yerden çıkınca"), L("Ev dışında bir yerden ayrılınca \"Yola çıktım\" mesajı hazırlanır"),
+                    { Prefs.safeDepart(ctx) }, { Prefs.setSafeDepart(ctx, it) },
+                    { Prefs.departFromMin(ctx) }, { Prefs.setDepartFromMin(ctx, it) },
+                    { Prefs.departToMin(ctx) }, { Prefs.setDepartToMin(ctx, it) })
             }
         }
     )
@@ -893,3 +883,31 @@ internal fun reportProblem(ctx: Context) {
 
 /** Destek e-postası (Play hesabı açılınca güncellenecek). */
 const val SUPPORT_EMAIL = ""
+
+
+/** Güvenli varış kuralı: aç/kapa + saat aralığı (gece yarısını aşabilir). */
+@Composable
+private fun SafeRule(title: String, desc: String, on: () -> Boolean, setOn: (Boolean) -> Unit,
+                     from: () -> Int, setFrom: (Int) -> Unit, to: () -> Int, setTo: (Int) -> Unit) {
+    val ctx = LocalContext.current
+    var enabled by remember { mutableStateOf(on()) }
+    var f by remember { mutableIntStateOf(from()) }
+    var t by remember { mutableIntStateOf(to()) }
+    fun pick(init: Int, set: (Int) -> Unit) = android.app.TimePickerDialog(ctx, { _, h, m -> set(h * 60 + m) },
+        init / 60, init % 60, android.text.format.DateFormat.is24HourFormat(ctx)).show()
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(enabled, { enabled = it; setOn(it) })
+        }
+        if (enabled) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.OutlinedButton({ pick(f) { f = it; setFrom(it) } }, Modifier.weight(1f)) { Text(fmtMinute(f)) }
+            Text("–")
+            androidx.compose.material3.OutlinedButton({ pick(t) { t = it; setTo(it) } }, Modifier.weight(1f)) { Text(fmtMinute(t)) }
+        }
+    }
+}
