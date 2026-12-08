@@ -1,6 +1,7 @@
 package com.roc.ui
 
 import android.Manifest
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.LinearProgressIndicator
@@ -214,7 +215,7 @@ fun SettingsScreen() {
                             Toast.makeText(ctx, L("Önce kaydı başlatıp konum izni ver"), Toast.LENGTH_SHORT).show()
                         } else bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                     })
-                    if (!batteryOk) add(Triple(L("Pil optimizasyonu kaydı durdurabilir"), L("Kapat")) { requestIgnoreBattery(ctx) })
+                    if (!batteryOk) add(Triple(L("Pil optimizasyonu kaydı durdurabilir"), L("Kapat")) { openBatteryRestriction(ctx) })
                     if (!notifOk) add(Triple(L("Bildirimler kapalı"), L("Aç")) { openNotificationSettings(ctx) })
                 }
                 androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -320,7 +321,7 @@ fun SettingsScreen() {
             NotificationSettings(onChanged = { reconfigure() })
             SmartSettings("remind", onChanged = { reconfigure() })
         }
-        Group(L("Güvenli varış"), if (Prefs.safePhone(ctx).isBlank()) L("Kapalı") else L("Açık · ") + Prefs.safePhone(ctx), Icons.Outlined.Home) {
+        Group(L("Güvenli varış"), if (Prefs.safePhone(ctx).isBlank()) L("Kapalı") else L("Açık · ") + fmtMinute(Prefs.safeFromMin(ctx)) + " · " + Prefs.safePhone(ctx), Icons.Outlined.Home) {
             SmartSettings("safe")
         }
         Group(L("Gizlilik ve güvenlik"), (if (Prefs.lockEnabled(ctx)) L("Kilit açık") else L("Kilit kapalı")) + (if (Prefs.geocode(ctx)) L(" · adresler açık") else L(" · adresler kapalı")), Icons.Outlined.Lock) {
@@ -684,7 +685,8 @@ private fun SmartSettings(part: String, onChanged: () -> Unit = {}) {
     var memory by remember { mutableStateOf(Prefs.placeMemory(ctx)) }
     var steps by remember { mutableStateOf(Prefs.steps(ctx)) }
     var phone by remember { mutableStateOf(Prefs.safePhone(ctx)) }
-    var fromH by remember { mutableIntStateOf(Prefs.safeFromHour(ctx)) }
+    var fromM by remember { mutableIntStateOf(Prefs.safeFromMin(ctx)) }
+    var depart by remember { mutableStateOf(Prefs.safeDepart(ctx)) }
     var health by remember { mutableStateOf(false) }
     val stepPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         steps = ok; Prefs.setSteps(ctx, ok); onChanged()
@@ -709,7 +711,7 @@ private fun SmartSettings(part: String, onChanged: () -> Unit = {}) {
         headlineContent = { Text(L("Eve güvenli varış")) },
         supportingContent = {
             Column {
-                Text(L("Saat %1\$s:00'dan sonra eve varınca bildirim gelir; dokununca seçtiğin uygulama \"Eve vardım\" mesajıyla açılır, sen gönderirsin. Numara boşsa kapalı.", fromH))
+                Text(L("Eve varınca ya da (açıksa) bir yerden çıkınca bildirim gelir; dokununca seçtiğin uygulama hazır mesajla açılır, sen gönderirsin. Numara boşsa kapalı."))
                 OutlinedTextField(phone, { v ->
                     phone = v.filter { it.isDigit() || it == '+' || it == ' ' }; Prefs.setSafePhone(ctx, phone.trim())
                 }, Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, label = { Text(L("Telefon (ülke koduyla)")) },
@@ -717,7 +719,24 @@ private fun SmartSettings(part: String, onChanged: () -> Unit = {}) {
                 Segments(listOf("whatsapp", "sms", "telegram"), channel, { when (it) { "sms" -> "SMS"; "telegram" -> "Telegram"; else -> "WhatsApp" } }) {
                     channel = it; Prefs.setSafeChannel(ctx, it)
                 }
-                Segments(listOf(20, 21, 22, 23), fromH, { "$it:00" }) { fromH = it; Prefs.setSafeFromHour(ctx, it) }
+                // Başlangıç saati: kullanıcı seçer (sabah 6'ya kadar geçerli)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable {
+                    android.app.TimePickerDialog(ctx, { _, h, m -> fromM = h * 60 + m; Prefs.setSafeFromMin(ctx, fromM) },
+                        fromM / 60, fromM % 60, android.text.format.DateFormat.is24HourFormat(ctx)).show()
+                }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(L("Başlangıç saati"), style = MaterialTheme.typography.bodyLarge)
+                        Text(L("%1\$s – 06:00 arası", fmtMinute(fromM)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(fmtMinute(fromM), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(L("Çıkarken de haber ver"), style = MaterialTheme.typography.bodyLarge)
+                        Text(L("Akşam bir yerden ayrılınca \"Yola çıktım\" mesajı hazırlanır"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(depart, { depart = it; Prefs.setSafeDepart(ctx, it) })
+                }
             }
         }
     )

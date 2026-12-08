@@ -48,8 +48,13 @@ object Prefs {
     /** whatsapp | sms | telegram */
     fun safeChannel(c: Context) = sp(c).getString("safeChannel", "whatsapp") ?: "whatsapp"
     fun setSafeChannel(c: Context, v: String) = sp(c).edit().putString("safeChannel", v).apply()
-    fun safeFromHour(c: Context) = sp(c).getInt("safeFrom", 21)
-    fun setSafeFromHour(c: Context, v: Int) = sp(c).edit().putInt("safeFrom", v).apply()
+    /** Güvenli varış başlangıç saati (gün içindeki dakika); sabah 6'ya kadar geçerli. */
+    fun safeFromMin(c: Context) = sp(c).getInt("safeFromMin", sp(c).getInt("safeFrom", 21) * 60)
+    fun setSafeFromMin(c: Context, v: Int) = sp(c).edit().putInt("safeFromMin", v).apply()
+    fun safeDepart(c: Context) = sp(c).getBoolean("safeDepart", false)
+    fun setSafeDepart(c: Context, v: Boolean) = sp(c).edit().putBoolean("safeDepart", v).apply()
+    fun safeDepartLast(c: Context) = sp(c).getLong("safeDepartLast", -1)
+    fun setSafeDepartLast(c: Context, v: Long) = sp(c).edit().putLong("safeDepartLast", v).apply()
     fun safeLastDay(c: Context) = sp(c).getLong("safeLast", -1)
     fun setSafeLastDay(c: Context, v: Long) = sp(c).edit().putLong("safeLast", v).apply()
 

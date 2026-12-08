@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,15 +64,40 @@ fun OnboardingScreen(onDone: () -> Unit) {
 
 @Composable
 private fun Welcome(onNext: () -> Unit) {
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val primary = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Image(painterResource(R.drawable.ic_launcher_fg), null, Modifier.size(140.dp).clip(RoundedCornerShape(40.dp)).align(Alignment.CenterHorizontally))
-        Text(L("Nerede olduğunu hatırla.\nKimseyle paylaşmadan."), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(24.dp))
-        Bullet(Icons.Outlined.CloudOff, L("Sunucu yok, hesap yok, reklam yok. Konum geçmişin sadece bu telefonda, şifreli durur."))
-        Bullet(Icons.Outlined.VolunteerActivism, L("Tamamen ücretsiz. Hiçbir özellik kilitli değil."))
-        Bullet(Icons.Outlined.IosShare, L("İstediğin an dışa aktar ya da tamamen sil."))
-        Spacer(Modifier.height(32.dp))
-        Button(onNext, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(L("Başla")) }
+        // Logo, yumuşak bir ışık halkasının içinde
+        Box(Modifier.align(Alignment.CenterHorizontally).size(220.dp).background(
+            androidx.compose.ui.graphics.Brush.radialGradient(listOf(primary.copy(alpha = 0.22f), primary.copy(alpha = 0f)))
+        ), contentAlignment = Alignment.Center) {
+            Image(painterResource(if (dark) R.drawable.logo_mark_light else R.drawable.logo_mark_dark), "Roc", Modifier.size(150.dp))
+        }
+        Text("Roc", Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+        Text(L("Nerede olduğunu hatırla.\nKimseyle paylaşmadan."), Modifier.fillMaxWidth().padding(top = 8.dp),
+            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Spacer(Modifier.height(28.dp))
+        Feature(Icons.Outlined.CloudOff, L("Sunucu yok, hesap yok, reklam yok. Konum geçmişin sadece bu telefonda, şifreli durur."))
+        Feature(Icons.Outlined.VolunteerActivism, L("Tamamen ücretsiz. Hiçbir özellik kilitli değil."))
+        Feature(Icons.Outlined.IosShare, L("İstediğin an dışa aktar ya da tamamen sil."))
+        Spacer(Modifier.height(28.dp))
+        Button(onNext, Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp)) {
+            Text(L("Başla"), style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun Feature(icon: ImageVector, text: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(18.dp))
+        .background(MaterialTheme.colorScheme.surfaceContainer).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary) }
+        Spacer(Modifier.width(14.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -102,8 +128,15 @@ private fun LocationBattery(onNext: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         val guide = batteryGuide()
-        StepCard(Icons.Outlined.BatteryChargingFull, L("Pil ayarları · %1\$s", guide.first), guide.second, done = false, action = L("Pil ayarlarını aç")) {
-            openBatterySettings(ctx)
+        var batteryOk by remember { mutableStateOf(isIgnoringBattery(ctx)) }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { batteryOk = isIgnoringBattery(ctx) }
+        StepCard(Icons.Outlined.BatteryChargingFull, L("Pil ayarları · %1\$s", guide.first), guide.second, done = false, action = null) {}
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (isXiaomi()) FilledTonalButton({ openAutostart(ctx) }, Modifier.weight(1f).heightIn(min = 44.dp)) { Text(L("Otomatik başlatma")) }
+            FilledTonalButton({ openBatteryRestriction(ctx) }, Modifier.weight(1f).heightIn(min = 44.dp)) {
+                if (batteryOk) Icon(Icons.Outlined.CheckCircle, null, Modifier.size(18.dp))
+                Text(" " + L("Pil kısıtlaması"))
+            }
         }
         Spacer(Modifier.height(28.dp))
         Button({ if (fine) TrackingService.start(ctx); onNext() }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(L("Devam")) }
@@ -204,13 +237,27 @@ fun batteryGuide(): Pair<String, String> {
     }
 }
 
-fun openBatterySettings(ctx: Context) {
-    val m = Build.MANUFACTURER.lowercase()
-    val vendor = when {
-        m.contains("xiaomi") || m.contains("redmi") || m.contains("poco") ->
-            Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
-        else -> null
-    }
-    try { if (vendor != null) { ctx.startActivity(vendor); return } } catch (_: Exception) {}
+private fun isXiaomi() = Build.MANUFACTURER.lowercase().let { it.contains("xiaomi") || it.contains("redmi") || it.contains("poco") }
+
+private fun isIgnoringBattery(ctx: Context) =
+    ctx.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
+
+fun openAutostart(ctx: Context) {
+    try { ctx.startActivity(Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))) }
+    catch (_: Exception) { openAppDetails(ctx) }
+}
+
+/** Uygulamanın pil kısıtlaması: Xiaomi'de uygulamaya özel "Pil tasarrufu" ekranı, diğerlerinde pil optimizasyonu listesi. */
+fun openBatteryRestriction(ctx: Context) {
+    if (isXiaomi()) try {
+        ctx.startActivity(Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY")
+            .putExtra("package_name", ctx.packageName).putExtra("package_label", "Roc")); return
+    } catch (_: Exception) {}
     requestIgnoreBattery(ctx)
 }
+
+private fun openAppDetails(ctx: Context) {
+    try { ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}"))) } catch (_: Exception) {}
+}
+
+fun openBatterySettings(ctx: Context) = openBatteryRestriction(ctx)

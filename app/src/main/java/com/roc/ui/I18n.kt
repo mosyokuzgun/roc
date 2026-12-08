@@ -379,4 +379,13 @@ private val EN: Map<String, String> = hashMapOf(
     "\"Her zaman\" seç" to "Choose \"Allow all the time\"",
     "Pil ayarlarını aç" to "Open battery settings",
     "sabah %1\$s · akşam %2\$s" to "morning %1\$s · evening %2\$s",
+    "Yola çıktın" to "You're on your way",
+    "Yola çıktım (%02d:%02d)" to "On my way (%02d:%02d)",
+    "Çıkarken de haber ver" to "Also notify when leaving",
+    "Akşam bir yerden ayrılınca \"Yola çıktım\" mesajı hazırlanır" to "In the evening, leaving a place prepares an \"On my way\" message",
+    "Başlangıç saati" to "Start time",
+    "%1\$s – 06:00 arası" to "Between %1\$s and 06:00",
+    "Eve varınca ya da (açıksa) bir yerden çıkınca bildirim gelir; dokununca seçtiğin uygulama hazır mesajla açılır, sen gönderirsin. Numara boşsa kapalı." to "Arriving home or (if on) leaving a place shows a notification; tapping it opens your chosen app with a ready message for you to send. Off if no number.",
+    "Otomatik başlatma" to "Autostart",
+    "Pil kısıtlaması" to "Battery restriction",
 )

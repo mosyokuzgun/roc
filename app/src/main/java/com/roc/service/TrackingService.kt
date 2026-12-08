@@ -210,6 +210,8 @@ class TrackingService : Service() {
             if (!moving && (fast || a == null || a.distanceTo(loc) > threshold)) {
                 moving = true
                 request()
+                // Bir yerden ayrılındı: akşamsa "Yola çıktım" bildirimi
+                (a ?: loc).let { Smart.onDeparture(this, it.latitude, it.longitude) }
             }
         } else if (moving && loc.time - anchorTime > STILL_AFTER_MS) {
             moving = false

@@ -93,4 +93,4 @@ object CrashLog {
     fun clear(c: Context) { file(c).delete() }
 }
 
-object BuildInfo { const val VERSION = "1.28" }
+object BuildInfo { const val VERSION = "1.29" }

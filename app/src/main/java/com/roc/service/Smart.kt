@@ -70,29 +70,50 @@ object Smart {
         notify(c, 1999, L("Tekrar hoş geldin"), text)
     }
 
+    /** Akşam saatinde mi? (başlangıç saatinden sabah 6'ya kadar). Gece yarısından sonrası önceki geceye sayılır. */
+    private fun nightOf(c: Context, now: Long): Long? {
+        val z = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+        val m = z.hour * 60 + z.minute
+        if (!(m >= Prefs.safeFromMin(c) || z.hour < 6)) return null
+        return (if (z.hour < 6) z.toLocalDate().minusDays(1) else z.toLocalDate()).toEpochDay()
+    }
+
     private fun safeArrival(c: Context, lat: Double, lon: Double, now: Long) {
         val phone = Prefs.safePhone(c).trim()
         if (phone.isEmpty() || !Home.near(lat, lon)) return
-        val z = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
-        val from = Prefs.safeFromHour(c)
-        if (!(z.hour >= from || z.hour < 6)) return
-        // Gece yarısından sonra varış bir önceki geceye sayılır
-        val night = (if (z.hour < 6) z.toLocalDate().minusDays(1) else z.toLocalDate()).toEpochDay()
+        val night = nightOf(c, now) ?: return
         if (Prefs.safeLastDay(c) == night) return
-        val msg = L("Eve vardım (%02d:%02d)").format(z.hour, z.minute)
-        // İzin yok, otomatik gönderme yok: bildirimdeki tuş seçilen uygulamayı hazır metinle açar
+        val z = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+        postSend(c, 1998, L("Eve vardın"), L("Eve vardım (%02d:%02d)").format(z.hour, z.minute))
+        Prefs.setSafeLastDay(c, night)
+        LocationDb.get(c).logEvent("safe_sms")
+    }
+
+    /** Akşam bir yerden (ev dışı) ayrılınca "Yola çıktım" bildirimi. */
+    fun onDeparture(c: Context, lat: Double, lon: Double) {
+        try {
+            val phone = Prefs.safePhone(c).trim()
+            if (phone.isEmpty() || !Prefs.safeDepart(c) || Home.near(lat, lon)) return
+            val now = System.currentTimeMillis()
+            val night = nightOf(c, now) ?: return
+            if (Prefs.safeDepartLast(c) == night) return
+            val z = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+            postSend(c, 1996, L("Yola çıktın"), L("Yola çıktım (%02d:%02d)").format(z.hour, z.minute))
+            Prefs.setSafeDepartLast(c, night)
+        } catch (e: Exception) { com.roc.CrashLog.record(c, "Çıkış bildirimi", e) }
+    }
+
+    /** İzin yok, otomatik gönderme yok: bildirimdeki tuş seçilen uygulamayı hazır metinle açar. */
+    private fun postSend(c: Context, id: Int, title: String, msg: String) {
         val ch = Prefs.safeChannel(c)
-        val send = sendIntent(c, ch, phone, msg)
-        val pi = PendingIntent.getActivity(c, 1997, send, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val pi = PendingIntent.getActivity(c, id, sendIntent(c, ch, Prefs.safePhone(c).trim(), msg), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val label = when (ch) { "sms" -> L("SMS ile bildir"); "telegram" -> L("Telegram ile bildir"); else -> L("WhatsApp ile bildir") }
         val n = NotificationCompat.Builder(c, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat).setContentTitle(L("Eve vardın"))
+            .setSmallIcon(R.drawable.ic_stat).setContentTitle(title)
             .setContentText(L("Haber vermek için dokun: \"%1\$s\"", msg))
             .setContentIntent(pi).addAction(0, label, pi)
             .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
-        try { c.getSystemService(NotificationManager::class.java).notify(1998, n) } catch (_: SecurityException) {}
-        Prefs.setSafeLastDay(c, night)
-        LocationDb.get(c).logEvent("safe_sms")
+        try { c.getSystemService(NotificationManager::class.java).notify(id, n) } catch (_: SecurityException) {}
     }
 
     fun sendIntent(c: Context, ch: String, phone: String, msg: String): Intent {
