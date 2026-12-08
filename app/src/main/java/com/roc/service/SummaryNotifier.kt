@@ -1,5 +1,7 @@
 package com.roc.service
 
+import com.roc.ui.L
+
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -45,12 +47,12 @@ class SummaryNotifier : BroadcastReceiver() {
         const val ACTION_DAILY = "com.roc.DAILY_SUMMARY"
         const val ACTION_WEEKLY = "com.roc.WEEKLY_SUMMARY"
         const val CHANNEL = "summary"
-        private val TR = Locale.forLanguageTag("tr-TR")
+        private val TR get() = Locale.getDefault()
 
         fun createChannel(c: Context) {
             c.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Özetler", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Günlük ve haftalık hareket özeti"
+                NotificationChannel(CHANNEL, L("Özetler"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = L("Günlük ve haftalık hareket özeti")
                 }
             )
         }
@@ -68,15 +70,15 @@ class SummaryNotifier : BroadcastReceiver() {
         fun dailyText(c: Context, day: LocalDate = LocalDate.now()): String {
             val db = LocationDb.get(c)
             val pts = db.between(ms(day), ms(day.plusDays(1)))
-            if (pts.isEmpty()) return "Bugün kayıt yok."
+            if (pts.isEmpty()) return L("Bugün kayıt yok.")
             val segs = Timeline.build(pts)
             val stays = segs.filterIsInstance<Seg.Stay>()
             val places = db.places()
             val longest = stays.maxByOrNull { it.stop.durationMs }
-            val sb = StringBuilder("${km(Stats.pathDistance(pts))} yol, ${stays.size} durak")
+            val sb = StringBuilder(L("%1\$s yol, %2\$s durak", km(Stats.pathDistance(pts)), stays.size))
             if (longest != null) {
                 val name = places.match(longest.stop.lat, longest.stop.lon)?.name
-                sb.append(". En uzun durak")
+                sb.append(L(". En uzun durak"))
                 if (name != null) sb.append(": $name")
                 sb.append(" (${dur(longest.stop.durationMs)})")
             }
@@ -92,7 +94,7 @@ class SummaryNotifier : BroadcastReceiver() {
                 Stats.pathDistance(db.between(ms(d), ms(d.plusDays(1))))
             }
             val newPlaces = db.newPlaces(ms(start), ms(end))
-            return "Bu hafta ${km(dist)} yol, $newPlaces yeni yer."
+            return L("Bu hafta %1\$s yol, %2\$s yeni yer.", km(dist), newPlaces)
         }
 
         private fun post(c: Context, id: Int, title: String, text: String) {
@@ -111,8 +113,8 @@ class SummaryNotifier : BroadcastReceiver() {
             try { c.getSystemService(NotificationManager::class.java).notify(id, n) } catch (_: SecurityException) {}
         }
 
-        fun postDaily(c: Context) = post(c, 101, "Günün özeti", dailyText(c))
-        fun postWeekly(c: Context) = post(c, 102, "Haftanın özeti", weeklyText(c))
+        fun postDaily(c: Context) = post(c, 101, L("Günün özeti"), dailyText(c))
+        fun postWeekly(c: Context) = post(c, 102, L("Haftanın özeti"), weeklyText(c))
 
         /** Açık olan özetler için bir sonraki alarmı kurar (kapalıysa iptal eder). */
         fun schedule(c: Context) {

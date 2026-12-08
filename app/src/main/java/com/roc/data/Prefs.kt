@@ -1,5 +1,7 @@
 package com.roc.data
 
+import com.roc.ui.L
+
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -21,6 +23,12 @@ object Prefs {
 
     // ---- Uygulama kilidi ----
     fun lockEnabled(c: Context) = sp(c).getBoolean("lock", true)
+    fun dynamicColor(c: Context) = sp(c).getBoolean("dynamicColor", false)
+    fun setDynamicColor(c: Context, v: Boolean) = sp(c).edit().putBoolean("dynamicColor", v).apply()
+    fun onboarded(c: Context) = sp(c).getBoolean("onboarded", false)
+    fun setOnboarded(c: Context, v: Boolean) = sp(c).edit().putBoolean("onboarded", v).apply()
+    fun miles(c: Context) = sp(c).getBoolean("miles", false)
+    fun setMiles(c: Context, v: Boolean) = sp(c).edit().putBoolean("miles", v).apply()
     fun geocode(c: Context) = sp(c).getBoolean("geocode", true)
     fun setGeocode(c: Context, v: Boolean) = sp(c).edit().putBoolean("geocode", v).apply()
     fun setLockEnabled(c: Context, v: Boolean) = sp(c).edit().putBoolean("lock", v).apply()
@@ -37,6 +45,9 @@ object Prefs {
     /** Gece eve varınca seçili kişiye SMS. Boş = kapalı. */
     fun safePhone(c: Context) = sp(c).getString("safePhone", "") ?: ""
     fun setSafePhone(c: Context, v: String) = sp(c).edit().putString("safePhone", v).apply()
+    /** whatsapp | sms | telegram */
+    fun safeChannel(c: Context) = sp(c).getString("safeChannel", "whatsapp") ?: "whatsapp"
+    fun setSafeChannel(c: Context, v: String) = sp(c).edit().putString("safeChannel", v).apply()
     fun safeFromHour(c: Context) = sp(c).getInt("safeFrom", 21)
     fun setSafeFromHour(c: Context, v: Int) = sp(c).edit().putInt("safeFrom", v).apply()
     fun safeLastDay(c: Context) = sp(c).getLong("safeLast", -1)
@@ -74,7 +85,7 @@ object TrackingState {
     val lastFix = MutableStateFlow(0L)
 }
 
-/** Sekmeler arası "şu güne git" isteği. */
+/** Sekmeler arası L("şu güne git") isteği. */
 object NavBus {
     val openDay = MutableStateFlow<java.time.LocalDate?>(null)
 }

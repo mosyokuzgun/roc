@@ -70,28 +70,28 @@ fun MonthScreen() {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { ym = month.minusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Önceki ay") }
+            IconButton(onClick = { ym = month.minusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, L("Önceki ay")) }
             Text(DateTimeFormatter.ofPattern("MMMM yyyy", TR).format(month).replaceFirstChar { it.uppercase(TR) },
                 Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             IconButton(onClick = { ym = month.plusMonths(1).toString() }, enabled = month < YearMonth.now()) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Sonraki ay")
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, L("Sonraki ay"))
             }
         }
         val d = data
         if (d == null) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 24.dp)); return@Column }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatCard("Yol", fmtDistance(d.total), Modifier.weight(1f))
-            StatCard("Aktif gün", "${d.active}", Modifier.weight(1f))
-            StatCard("Yer", "${d.places}", Modifier.weight(1f))
+            StatCard(L("Yol"), fmtDistance(d.total), Modifier.weight(1f))
+            StatCard(L("Aktif gün"), "${d.active}", Modifier.weight(1f))
+            StatCard(L("Yer"), "${d.places}", Modifier.weight(1f))
         }
-        if (d.steps > 0) Text(String.format(TR, "%,d adım", d.steps), Modifier.padding(top = 6.dp),
+        if (d.steps > 0) Text(String.format(TR, L("%,d adım"), d.steps), Modifier.padding(top = 6.dp),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Takvim
         val maxKm = (d.km.values.maxOrNull() ?: 1.0).coerceAtLeast(1000.0)
         val base = MaterialTheme.colorScheme.primary
         val empty = MaterialTheme.colorScheme.surfaceContainerHigh
         Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
-            for (n in listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")) Text(n, Modifier.weight(1f), textAlign = TextAlign.Center,
+            for (n in weekdayShort()) Text(n, Modifier.weight(1f), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val lead = month.atDay(1).dayOfWeek.value - 1
@@ -131,7 +131,7 @@ fun MonthScreen() {
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            for (m in listOf("O", "Ş", "M", "N", "M", "H", "T", "A", "E", "E", "K", "A")) Text(m, Modifier.weight(1f), textAlign = TextAlign.Center,
+            for (m in monthInitials()) Text(m, Modifier.weight(1f), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(24.dp))

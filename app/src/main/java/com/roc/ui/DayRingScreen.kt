@@ -87,36 +87,36 @@ fun DayRingScreen() {
                 val id = placeId(s.stop.lat, s.stop.lon, places)
                 val c = assigned[s.start] ?: placeColor(s.stop.lat, s.stop.lon, places)
                 val name = knownName(s.stop.lat, s.stop.lon, places)
-                    ?: totals[id]?.first ?: shortAddress(ctx, s.stop.lat, s.stop.lon) ?: "Bilinmeyen yer"
+                    ?: totals[id]?.first ?: shortAddress(ctx, s.stop.lat, s.stop.lon) ?: L("Bilinmeyen yer")
                 colors[s.start] = c; names[s.start] = name; idColor[id] = c
                 totals[id] = name to ((totals[id]?.second ?: 0L) + s.stop.durationMs)
             }
             val moving = segs.filterIsInstance<Seg.Move>().sumOf { it.end - it.start }
             val legend = totals.entries.map { (id, v) -> Triple(v.first, v.second, idColor[id]!!) }.sortedByDescending { it.second } +
-                (if (moving > 0) listOf(Triple("Yolda", moving, MOVE_COLOR)) else emptyList())
-            val homeStays = stays.filter { names[it.start] == "Ev" }
-            val firstOut = homeStays.firstOrNull { it != stays.last() }?.let { "Evden ilk çıkış" to it.end }
-                ?: stays.firstOrNull()?.takeIf { stays.size > 1 }?.let { "İlk çıkış" to it.end }
-            val lastIn = homeStays.lastOrNull { it != stays.first() }?.let { "Eve son dönüş" to it.start }
-                ?: stays.lastOrNull()?.takeIf { stays.size > 1 }?.let { "Son varış" to it.start }
+                (if (moving > 0) listOf(Triple(L("Yolda"), moving, MOVE_COLOR)) else emptyList())
+            val homeStays = stays.filter { names[it.start] == L("Ev") }
+            val firstOut = homeStays.firstOrNull { it != stays.last() }?.let { L("Evden ilk çıkış") to it.end }
+                ?: stays.firstOrNull()?.takeIf { stays.size > 1 }?.let { L("İlk çıkış") to it.end }
+            val lastIn = homeStays.lastOrNull { it != stays.first() }?.let { L("Eve son dönüş") to it.start }
+                ?: stays.lastOrNull()?.takeIf { stays.size > 1 }?.let { L("Son varış") to it.start }
             RingData(segs, from, Stats.pathDistance(pts), totals.size, moving, colors, names, legend, firstOut, lastIn)
         }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { epochDay-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Önceki gün") }
+            IconButton(onClick = { epochDay-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, L("Önceki gün")) }
             Column(Modifier.weight(1f).clickable { NavBus.openDay.value = date }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(when (date) { today -> "Bugün"; today.minusDays(1) -> "Dün"; else -> DateTimeFormatter.ofPattern("d MMMM", TR).format(date) },
+                Text(when (date) { today -> L("Bugün"); today.minusDays(1) -> L("Dün"); else -> DateTimeFormatter.ofPattern("d MMMM", TR).format(date) },
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(DateTimeFormatter.ofPattern("d MMMM EEEE", TR).format(date), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = { epochDay++ }, enabled = date < today) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Sonraki gün") }
+            IconButton(onClick = { epochDay++ }, enabled = date < today) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, L("Sonraki gün")) }
         }
         val d = data ?: return@Column
         if (d.segs.isEmpty()) {
-            Text("Bu gün için kayıt yok.", Modifier.padding(vertical = 40.dp).align(Alignment.CenterHorizontally),
+            Text(L("Bu gün için kayıt yok."), Modifier.padding(vertical = 40.dp).align(Alignment.CenterHorizontally),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@Column
         }
@@ -143,7 +143,7 @@ fun DayRingScreen() {
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(fmtDistance(d.km), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("${d.places} yer · ${fmtDuration(d.movingMs)} yolda", style = MaterialTheme.typography.bodySmall, color = labelColor)
+                Text(L("%1\$s yer · %2\$s yolda", d.places, fmtDuration(d.movingMs)), style = MaterialTheme.typography.bodySmall, color = labelColor)
             }
             Text("00", Modifier.align(Alignment.TopCenter), style = MaterialTheme.typography.labelSmall, color = labelColor)
             Text("12", Modifier.align(Alignment.BottomCenter), style = MaterialTheme.typography.labelSmall, color = labelColor)
@@ -160,7 +160,7 @@ fun DayRingScreen() {
             }
         }
         // Gün nerede geçti
-        Text("Gün nerede geçti", Modifier.padding(top = 18.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall,
+        Text(L("Gün nerede geçti"), Modifier.padding(top = 18.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold, color = labelColor)
         val maxMs = d.legend.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
         for ((name, ms, color) in d.legend) Column(Modifier.padding(vertical = 5.dp)) {

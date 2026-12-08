@@ -1,5 +1,7 @@
 package com.roc.service
 
+import com.roc.ui.L
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,8 +35,8 @@ object Smart {
 
     fun createChannel(c: Context) {
         c.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Hatırlatmalar", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Zaman kapsülü, mekân hafızası, güvenli varış"
+            NotificationChannel(CHANNEL, L("Hatırlatmalar"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = L("Zaman kapsülü, mekân hafızası, güvenli varış")
             }
         )
     }
@@ -50,7 +52,7 @@ object Smart {
         for (n in db.capsulesNear(lat, lon, 200.0)) {
             if (now - n.created < 24 * 3600_000L) continue
             val when_ = Instant.ofEpochMilli(n.created).atZone(ZoneId.systemDefault()).toLocalDate()
-            notify(c, (n.id % 10_000 + 2000).toInt(), "Zaman kapsülü · ${ago(when_)} bıraktın", n.text)
+            notify(c, (n.id % 10_000 + 2000).toInt(), L("Zaman kapsülü · %1\$s bıraktın", ago(when_)), n.text)
             db.markDelivered(n.id)
         }
     }
@@ -64,8 +66,8 @@ object Smart {
         if (now - last.second < 24 * 3600_000L) return
         val lastDay = Instant.ofEpochMilli(last.second).atZone(ZoneId.systemDefault()).toLocalDate()
         val note = db.notesNear(lat, lon, 150.0).firstOrNull { !it.capsule }
-        val text = "Buraya son ${ago(lastDay)} geldin · ${visits.size + 1}. ziyaretin" + (note?.let { "\nNotun: ${it.text}" } ?: "")
-        notify(c, 1999, "Tekrar hoş geldin", text)
+        val text = L("Buraya son %1\$s geldin · %2\$s. ziyaretin", ago(lastDay), visits.size + 1) + (note?.let { "\nNotun: ${it.text}" } ?: "")
+        notify(c, 1999, L("Tekrar hoş geldin"), text)
     }
 
     private fun safeArrival(c: Context, lat: Double, lon: Double, now: Long) {
@@ -77,25 +79,42 @@ object Smart {
         // Gece yarısından sonra varış bir önceki geceye sayılır
         val night = (if (z.hour < 6) z.toLocalDate().minusDays(1) else z.toLocalDate()).toEpochDay()
         if (Prefs.safeLastDay(c) == night) return
-        val msg = "Eve vardım (%02d:%02d)".format(z.hour, z.minute)
-        if (ContextCompat.checkSelfPermission(c, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
-            val sms = if (Build.VERSION.SDK_INT >= 31) c.getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
-            sms.sendTextMessage(phone, null, msg, null, null)
-            Prefs.setSafeLastDay(c, night)
-            notify(c, 1998, "Güvenli varış", "$phone numarasına \"$msg\" gönderildi")
-        } else {
-            notify(c, 1998, "Eve vardın", "SMS izni olmadığı için mesaj gönderilemedi")
-        }
+        val msg = L("Eve vardım (%02d:%02d)").format(z.hour, z.minute)
+        // İzin yok, otomatik gönderme yok: bildirimdeki tuş seçilen uygulamayı hazır metinle açar
+        val ch = Prefs.safeChannel(c)
+        val send = sendIntent(c, ch, phone, msg)
+        val pi = PendingIntent.getActivity(c, 1997, send, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val label = when (ch) { "sms" -> L("SMS ile bildir"); "telegram" -> L("Telegram ile bildir"); else -> L("WhatsApp ile bildir") }
+        val n = NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat).setContentTitle(L("Eve vardın"))
+            .setContentText(L("Haber vermek için dokun: \"%1\$s\"", msg))
+            .setContentIntent(pi).addAction(0, label, pi)
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
+        try { c.getSystemService(NotificationManager::class.java).notify(1998, n) } catch (_: SecurityException) {}
+        Prefs.setSafeLastDay(c, night)
         LocationDb.get(c).logEvent("safe_sms")
+    }
+
+    fun sendIntent(c: Context, ch: String, phone: String, msg: String): Intent {
+        val digits = phone.filter { it.isDigit() }
+        val i = when (ch) {
+            "sms" -> Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + phone.filter { it.isDigit() || it == '+' }))
+                .putExtra("sms_body", msg)
+            "telegram" -> Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg).setPackage("org.telegram.messenger")
+            else -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$digits?text=" + android.net.Uri.encode(msg)))
+        }
+        val ok = i.resolveActivity(c.packageManager) != null
+        return (if (ok) i else Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg), null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     private fun ago(d: LocalDate): String {
         val days = ChronoUnit.DAYS.between(d, LocalDate.now())
         return when {
-            days <= 1 -> "dün"
-            days < 30 -> "$days gün önce"
-            days < 365 -> "${days / 30} ay önce"
-            else -> "${days / 365} yıl önce"
+            days <= 1 -> L("dün")
+            days < 30 -> L("%1\$s gün önce", days)
+            days < 365 -> L("%1\$s ay önce", days / 30)
+            else -> L("%1\$s yıl önce", days / 365)
         }
     }
 

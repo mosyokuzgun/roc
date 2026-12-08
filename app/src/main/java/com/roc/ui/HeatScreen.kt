@@ -43,7 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-private val ranges = listOf("7 gün" to 7L, "30 gün" to 30L, "1 yıl" to 365L, "Tümü" to 0L)
+private val ranges = listOf(L("7 gün") to 7L, L("30 gün") to 30L, L("1 yıl") to 365L, L("Tümü") to 0L)
 
 private class HeatData(val cells: List<HeatCell>, val top: List<HeatCell>, val names: List<String?>)
 
@@ -74,7 +74,7 @@ fun HeatScreen() {
                 val places = db.places()
                 d.top.map {
                     places.match(it.lat, it.lon)?.name
-                        ?: (if (com.roc.data.Home.near(it.lat, it.lon)) "Ev" else null)
+                        ?: (if (com.roc.data.Home.near(it.lat, it.lon)) L("Ev") else null)
                         ?: shortAddress(ctx, it.lat, it.lon)
                 }
             }
@@ -137,7 +137,7 @@ fun HeatScreen() {
                     Modifier.align(Alignment.Center),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface
-                ) { Text("Bu aralıkta veri yok", Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium) }
+                ) { Text(L("Bu aralıkta veri yok"), Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium) }
             }
         }
 
@@ -150,7 +150,7 @@ fun HeatScreen() {
             ) {
                 Column {
                     Text(
-                        "En çok vakit geçirdiğin yerler",
+                        L("En çok vakit geçirdiğin yerler"),
                         Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp),
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold
                     )

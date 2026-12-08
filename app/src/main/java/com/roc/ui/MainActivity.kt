@@ -66,10 +66,16 @@ class MainActivity : FragmentActivity() {
                 // Bekleyen hata raporu varsa önce yalnızca onu göster (ana ekran çöküyorsa bile görünsün)
                 var crash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.roc.CrashLog.read(this)) }
                 val c = crash
+                // Mevcut kullanıcılar (kayıt zaten açık) ilk açılışı görmesin
+                var onboarded by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(Prefs.onboarded(this) || Prefs.tracking(this).also { if (it) Prefs.setOnboarded(this, true) })
+                }
                 if (c != null) {
                     androidx.compose.material3.Surface(Modifier.fillMaxSize()) {}
                     CrashReportDialog(c) { com.roc.CrashLog.clear(this); crash = null }
-                } else if (AppLock.locked) LockScreen() else AppRoot()
+                } else if (AppLock.locked) LockScreen()
+                else if (!onboarded) OnboardingScreen { onboarded = true }
+                else AppRoot()
             }
         }
     }
@@ -101,9 +107,9 @@ class MainActivity : FragmentActivity() {
 private data class Tab(val title: String, val on: ImageVector, val off: ImageVector)
 
 private val tabs = listOf(
-    Tab("Günlük", Icons.Filled.Map, Icons.Outlined.Map),
-    Tab("Analiz", Icons.Filled.Insights, Icons.Outlined.Insights),
-    Tab("Ayarlar", Icons.Filled.Settings, Icons.Outlined.Settings),
+    Tab(L("Günlük"), Icons.Filled.Map, Icons.Outlined.Map),
+    Tab(L("Analiz"), Icons.Filled.Insights, Icons.Outlined.Insights),
+    Tab(L("Ayarlar"), Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -127,19 +133,35 @@ private fun AppRoot() {
     }
 }
 
-private val Teal = Color(0xFF0F766E)
+/** Roc renkleri (tasarım dosyasındaki palet). Dinamik renk Ayarlar'da isteğe bağlı. */
+private val RocDark = darkColorScheme(
+    primary = Color(0xFFA8B4FF), onPrimary = Color(0xFF151A3D),
+    primaryContainer = Color(0xFF252A3A), onPrimaryContainer = Color(0xFFDDE1FF),
+    secondary = Color(0xFF6EE7B7), tertiary = Color(0xFFF0A6CA),
+    background = Color(0xFF0E1014), onBackground = Color(0xFFE6E8EE),
+    surface = Color(0xFF0E1014), onSurface = Color(0xFFE6E8EE),
+    surfaceVariant = Color(0xFF22262E), onSurfaceVariant = Color(0xFF9AA0AC),
+    surfaceContainerLowest = Color(0xFF0B0D10), surfaceContainerLow = Color(0xFF15181D),
+    surfaceContainer = Color(0xFF1A1D24), surfaceContainerHigh = Color(0xFF22262E), surfaceContainerHighest = Color(0xFF2A2F38),
+    outline = Color(0xFF3A404C), outlineVariant = Color(0xFF2A2F38),
+)
+private val RocLight = lightColorScheme(
+    primary = Color(0xFF4F5BD5), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDDE1FF), onPrimaryContainer = Color(0xFF151A3D),
+    secondary = Color(0xFF059669), tertiary = Color(0xFFDB2777),
+    background = Color(0xFFF7F8FB), surface = Color(0xFFF7F8FB),
+    surfaceContainer = Color(0xFFEEF0F5), surfaceContainerHigh = Color(0xFFE6E9F0), surfaceContainerHighest = Color(0xFFDDE1EA),
+)
 
 @Composable
 fun RocTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val ctx = LocalContext.current
+    val dynamic = com.roc.data.Prefs.dynamicColor(ctx)
     val scheme = when {
-        Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> darkColorScheme(primary = Color(0xFF5EEAD4), primaryContainer = Color(0xFF134E4A), tertiary = Color(0xFFFDBA74))
-        else -> lightColorScheme(
-            primary = Teal, primaryContainer = Color(0xFFCCFBF1), onPrimaryContainer = Color(0xFF042F2E),
-            tertiary = Color(0xFFEA580C), tertiaryContainer = Color(0xFFFFEDD5)
-        )
+        dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+        dark -> RocDark
+        else -> RocLight
     }
     MaterialTheme(colorScheme = scheme, content = content)
 }
@@ -149,10 +171,10 @@ private fun CrashReportDialog(t: String, onClose: () -> Unit) {
     val ctx = LocalContext.current
     androidx.compose.material3.AlertDialog(
         onDismissRequest = {},
-        title = { Text("Bir sorun oluştu") },
+        title = { Text(L("Bir sorun oluştu")) },
         text = {
             androidx.compose.foundation.layout.Column {
-                Text("Uygulama son açılışta hata verdi. Bu raporu geliştiriciye gönderirsen sorun düzeltilebilir.")
+                Text(L("Uygulama son açılışta hata verdi. Bu raporu geliştiriciye gönderirsen sorun düzeltilebilir."))
                 androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Text(
@@ -167,11 +189,11 @@ private fun CrashReportDialog(t: String, onClose: () -> Unit) {
                 val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, t)
                 }
-                ctx.startActivity(android.content.Intent.createChooser(send, "Hata raporunu paylaş"))
-            }) { Text("Paylaş") }
+                ctx.startActivity(android.content.Intent.createChooser(send, L("Hata raporunu paylaş")))
+            }) { Text(L("Paylaş")) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onClose) { Text("Kapat ve devam et") }
+            androidx.compose.material3.TextButton(onClick = onClose) { Text(L("Kapat ve devam et")) }
         }
     )
 }

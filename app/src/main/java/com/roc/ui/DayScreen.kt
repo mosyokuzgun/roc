@@ -31,6 +31,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
@@ -417,9 +420,9 @@ fun DayScreen() {
                         )
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(if (running) "Kayıtta" else "Kayıt kapalı", style = MaterialTheme.typography.labelLarge)
+                    Text(if (running) L("Kayıtta") else L("Kayıt kapalı"), style = MaterialTheme.typography.labelLarge)
                     IconButton(onClick = { if (running) TrackingService.stop(ctx) else startTracking() }, modifier = Modifier.size(40.dp)) {
-                        Icon(if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (running) "Durdur" else "Başlat", Modifier.size(20.dp))
+                        Icon(if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (running) L("Durdur") else L("Başlat"), Modifier.size(20.dp))
                     }
                 }
             }
@@ -429,11 +432,11 @@ fun DayScreen() {
                     IconButton(onClick = {
                         val p = (if (isToday) pts.lastOrNull() else null) ?: db.last()
                         if (p != null) focus = LL(p.lat, p.lon)
-                    }, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.MyLocation, "Son konumuma git", Modifier.size(22.dp)) }
+                    }, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.MyLocation, L("Son konumuma git"), Modifier.size(22.dp)) }
                     if (pts.isNotEmpty()) {
                         HorizontalDivider(Modifier.width(28.dp).align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.outlineVariant)
                         IconButton(onClick = { fittedKey = ""; selected = null; reload++ }, modifier = Modifier.size(44.dp)) {
-                            Icon(Icons.Outlined.CenterFocusWeak, "Tüm rotayı göster", Modifier.size(22.dp))
+                            Icon(Icons.Outlined.CenterFocusWeak, L("Tüm rotayı göster"), Modifier.size(22.dp))
                         }
                     }
                 }
@@ -444,8 +447,8 @@ fun DayScreen() {
         val here = cursorPt?.let { cp ->
             when (val seg = cursorSeg) {
                 is Seg.Stay -> d?.label(seg) ?: "Durakta"
-                is Seg.Move -> { val kmh = (cp.speed * 3.6f).toInt(); if (kmh >= 3) "Yolda · $kmh km/sa" else "Yolda" }
-                is Seg.Gap -> "Kayıt yok"
+                is Seg.Move -> { val kmh = (cp.speed * 3.6f).toInt(); if (kmh >= 3) L("Yolda · %1\$s km/sa", kmh) else L("Yolda") }
+                is Seg.Gap -> L("Kayıt yok")
                 else -> null
             }
         }
@@ -472,9 +475,9 @@ fun DayScreen() {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         LegendLine(MaterialTheme.colorScheme.primary, DateTimeFormatter.ofPattern("d MMM", TR).format(date), d?.let { fmtDistance(it.distance) } ?: "")
                         LegendLine(Color(COMPARE_COLOR), DateTimeFormatter.ofPattern("d MMM", TR).format(LocalDate.ofEpochDay(compareDay)),
-                            if (comparePts.isEmpty()) "kayıt yok" else fmtDistance(compareDist))
+                            if (comparePts.isEmpty()) L("kayıt yok") else fmtDistance(compareDist))
                     }
-                    IconButton(onClick = { compareDay = -1 }) { Icon(Icons.Filled.Close, "Karşılaştırmayı kapat", Modifier.size(18.dp)) }
+                    IconButton(onClick = { compareDay = -1 }) { Icon(Icons.Filled.Close, L("Karşılaştırmayı kapat"), Modifier.size(18.dp)) }
                 }
             }
         }
@@ -528,58 +531,62 @@ fun DayScreen() {
                                     maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    if (period.hasDaily) "Her gün ${fmtMinute(period.dailyFrom)}–${fmtMinute(period.dailyTo)}" else "Zaman aralığı",
+                                    if (period.hasDaily) L("Her gün %1\$s–%2\$s", fmtMinute(period.dailyFrom), fmtMinute(period.dailyTo)) else L("Zaman aralığı"),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { openDay(today) }) { Icon(Icons.Filled.Close, "Aralığı kapat") }
+                            IconButton(onClick = { openDay(today) }) { Icon(Icons.Filled.Close, L("Aralığı kapat")) }
                         } else {
                             Row(
                                 Modifier.clip(RoundedCornerShape(10.dp)).clickable { pickDate = true }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    when (date) { today -> "Bugün"; today.minusDays(1) -> "Dün"; else -> DateTimeFormatter.ofPattern(if (date.year == today.year) "d MMM EEE" else "d MMM yyyy", TR).format(date) },
+                                    when (date) { today -> L("Bugün"); today.minusDays(1) -> L("Dün"); else -> DateTimeFormatter.ofPattern(if (date.year == today.year) "d MMM EEE" else "d MMM yyyy", TR).format(date) },
                                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1
                                 )
-                                Icon(Icons.Filled.ArrowDropDown, "Takvimden gün seç", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Filled.ArrowDropDown, L("Takvimden gün seç"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Spacer(Modifier.weight(1f))
-                            if (d != null && d.segs.isNotEmpty()) Text(
-                                "${fmtDistance(d.distance)} · ${d.placeCount} yer · ${fmtDuration(d.movingMs)}" +
-                                    (if (stepsToday > 0) " · " + String.format(TR, "%,d adım", stepsToday) else ""),
-                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
                         }
                         if (d != null && d.segs.any { it is Seg.Move }) IconButton(onClick = { playing = !playing }) {
-                            Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Durdur" else "Günü oynat",
+                            Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) L("Durdur") else L("Günü oynat"),
                                 tint = MaterialTheme.colorScheme.primary)
                         }
                         Box {
-                            IconButton(onClick = { headerMenu = true }) { Icon(Icons.Outlined.MoreVert, "Diğer") }
+                            IconButton(onClick = { headerMenu = true }) { Icon(Icons.Outlined.MoreVert, L("Diğer")) }
                             DropdownMenu(headerMenu, { headerMenu = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Zaman aralığı seç") },
+                                    text = { Text(L("Zaman aralığı seç")) },
                                     leadingIcon = { Icon(Icons.Outlined.DateRange, null) },
                                     onClick = { headerMenu = false; showRange = true }
                                 )
                                 if (!rangeMode) DropdownMenuItem(
-                                    text = { Text("Başka bir günle karşılaştır") },
+                                    text = { Text(L("Başka bir günle karşılaştır")) },
                                     leadingIcon = { Icon(Icons.Outlined.CompareArrows, null) },
                                     onClick = { headerMenu = false; pickCompare = true }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("1 yıl önce bugün") },
+                                    text = { Text(L("1 yıl önce bugün")) },
                                     leadingIcon = { Icon(Icons.Outlined.History, null) },
                                     onClick = { headerMenu = false; openDay((if (rangeMode) today else date).minusYears(1)) }
                                 )
                                 if (!isToday) DropdownMenuItem(
-                                    text = { Text("Bugüne dön") },
+                                    text = { Text(L("Bugüne dön")) },
                                     leadingIcon = { Icon(Icons.Outlined.Today, null) },
                                     onClick = { headerMenu = false; openDay(today) }
                                 )
                             }
                         }
+                    }
+                    // Günün özeti: 3 kutu
+                    if (d != null && d.segs.isNotEmpty()) Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MiniStat(fmtDistance(d.distance), L("yol"), Modifier.weight(1f))
+                        MiniStat(L("%1\$s yer", d.placeCount), if (stepsToday > 0) String.format(TR, L("%,d adım"), stepsToday) else L("durak"), Modifier.weight(1f))
+                        MiniStat(fmtDuration(d.movingMs), L("yolda"), Modifier.weight(1f))
                     }
                 }
 
@@ -735,15 +742,15 @@ fun DayScreen() {
     confirmDelete?.let { sg ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text(if (sg is Seg.Stay) "Bu durak silinsin mi?" else "Bu yolculuk silinsin mi?") },
-            text = { Text("${fmtTime(sg.start)} – ${fmtTime(sg.end)} arasındaki konum kayıtları kalıcı olarak silinecek.") },
+            title = { Text(if (sg is Seg.Stay) L("Bu durak silinsin mi?") else "Bu yolculuk silinsin mi?") },
+            text = { Text(L("%1\$s – %2\$s arasındaki konum kayıtları kalıcı olarak silinecek.", fmtTime(sg.start), fmtTime(sg.end))) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = null; selected = null
                     scope.launch { withContext(Dispatchers.IO) { db.deleteBetween(sg.start, sg.end) }; reload++ }
-                }) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+                }) { Text(L("Sil"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Vazgeç") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Vazgeç")) } }
         )
     }
     tripsFor?.let { mv ->
@@ -754,7 +761,7 @@ fun DayScreen() {
         val places = data?.places.orEmpty()
         if (from == null || to == null) { tripsFor = null } else TripsSheet(
             fromId = placeId(from.stop.lat, from.stop.lon, places), toId = placeId(to.stop.lat, to.stop.lon, places),
-            fromName = data?.label(from) ?: "Durak", toName = data?.label(to) ?: "Durak",
+            fromName = data?.label(from) ?: L("Durak"), toName = data?.label(to) ?: L("Durak"),
             onOpenDay = { day -> tripsFor = null; openDay(day) },
             onDismiss = { tripsFor = null }
         )
@@ -816,7 +823,8 @@ private fun WeekStrip(
                     Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                         color = if (future) muted.copy(alpha = 0.4f) else fg)
                     Text(
-                        when { k == null || k < 0 -> " "; k < 50 -> "—"; k < 10_000 -> String.format(TR, "%.1f", k / 1000); else -> "${(k / 1000).toInt()}" },
+                        when { k == null || k < 0 -> " "; k < 50 -> "·"; k < 10_000 -> fmtDistance(k); else -> fmtDistanceShort(k) },
+
                         style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1
                     )
                 }
@@ -884,14 +892,15 @@ private fun TimelineRow(
         is Seg.Stay -> {
             val place = d.places.match(s.stop.lat, s.stop.lon)
             val label = d.label(s)
-            Column(Modifier.fillMaxWidth().background(bg).clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 5.dp, bottom = 5.dp)) {
+            var menu by remember { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth().background(bg).clickable { onClick(); if (showActions) menu = true }.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(d.color(s)))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            label ?: "Adres alınıyor…", style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (place != null || label == "Ev") FontWeight.SemiBold else FontWeight.Medium,
+                            label ?: L("Adres alınıyor…"), style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (place != null || label == L("Ev")) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (label == null) muted else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
@@ -899,15 +908,11 @@ private fun TimelineRow(
                     }
                     Text(fmtDuration(s.stop.durationMs), style = MaterialTheme.typography.labelLarge, color = muted)
                     Box {
-                        var menu by remember { mutableStateOf(false) }
-                        IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Filled.Add, "Bu yer için işlemler", Modifier.size(20.dp), tint = muted)
-                        }
                         DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(text = { Text(if (d.noteFor(s) == null) "Not ekle" else "Notu düzenle") }, onClick = { menu = false; onNote(s) })
-                            DropdownMenuItem(text = { Text("Burada ne zaman bulundum?") }, onClick = { menu = false; onVisits(s) })
-                            if (place == null && label != "Ev" && label != "İş") DropdownMenuItem(text = { Text("Bu yere isim ver") }, onClick = { menu = false; onName(s) })
-                            DropdownMenuItem(text = { Text("Bu durağı sil", color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete(s) })
+                            DropdownMenuItem(text = { Text(if (d.noteFor(s) == null) L("Not ekle") else L("Notu düzenle")) }, onClick = { menu = false; onNote(s) })
+                            DropdownMenuItem(text = { Text(L("Burada ne zaman bulundum?")) }, onClick = { menu = false; onVisits(s) })
+                            if (place == null && label != L("Ev") && label != L("İş")) DropdownMenuItem(text = { Text(L("Bu yere isim ver")) }, onClick = { menu = false; onName(s) })
+                            DropdownMenuItem(text = { Text(L("Bu durağı sil"), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete(s) })
                         }
                     }
                 }
@@ -920,27 +925,27 @@ private fun TimelineRow(
                 }
             }
         }
-        is Seg.Move -> Row(
-            Modifier.fillMaxWidth().background(bg).clickable(onClick = onClick).padding(start = 21.dp, end = 4.dp, top = 0.dp, bottom = 0.dp),
+        is Seg.Move -> { var menu by remember { mutableStateOf(false) }; Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).background(bg).clickable { onClick(); if (showActions) menu = true }.padding(start = 21.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.width(2.dp).height(20.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
-            Spacer(Modifier.width(17.dp))
-            Text("Yolda · ${fmtDistance(s.distance)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = muted)
+            Box(Modifier.width(2.dp).height(28.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+            Spacer(Modifier.width(12.dp))
+            // Ulaşım türü (ortalama hızdan tahmin)
+            val kmh = s.distance / ((s.end - s.start).coerceAtLeast(1) / 3_600_000.0) / 1000
+            Icon(if (kmh < 7) Icons.AutoMirrored.Filled.DirectionsWalk else Icons.Filled.DirectionsCar, null, Modifier.size(16.dp), tint = muted)
+            Spacer(Modifier.width(8.dp))
+            Text("${fmtDistance(s.distance)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = muted)
             Text(fmtDuration(s.end - s.start), style = MaterialTheme.typography.labelMedium, color = muted)
             Box {
-                var menu by remember { mutableStateOf(false) }
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.Add, "Bu yolculuk için işlemler", Modifier.size(18.dp), tint = muted)
-                }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("Bu yolun diğer seferleri") }, onClick = { menu = false; onTrips(s) })
-                    DropdownMenuItem(text = { Text("Bu yolculuğu sil", color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete(s) })
+                    DropdownMenuItem(text = { Text(L("Bu yolun diğer seferleri")) }, onClick = { menu = false; onTrips(s) })
+                    DropdownMenuItem(text = { Text(L("Bu yolculuğu sil"), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete(s) })
                 }
             }
-        }
+        } }
         is Seg.Gap -> Text(
-            "Kayıt yok · ${fmtTime(s.start)} – ${fmtTime(s.end)}",
+            L("Kayıt yok · %1\$s – %2\$s", fmtTime(s.start), fmtTime(s.end)),
             Modifier.fillMaxWidth().padding(start = 44.dp, top = 4.dp, bottom = 4.dp),
             style = MaterialTheme.typography.bodySmall, color = muted.copy(alpha = 0.7f)
         )
@@ -979,24 +984,24 @@ private fun EmptyDay(isToday: Boolean, running: Boolean, lastTime: Long?, onStar
         Spacer(Modifier.height(12.dp))
         when {
             isToday && !running -> {
-                Text("Kayıt kapalı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(L("Kayıt kapalı"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
-                Text("Başlatınca gün boyunca nerelere gittiğin burada sırayla listelenir.",
+                Text(L("Başlatınca gün boyunca nerelere gittiğin burada sırayla listelenir."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(14.dp))
-                Button(onClick = onStart) { Text("Kaydı başlat") }
+                Button(onClick = onStart) { Text(L("Kaydı başlat")) }
             }
             isToday -> {
-                Text("Henüz hareket yok", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(L("Henüz hareket yok"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
-                Text("Kayıt açık. Yola çıktığında ya da bir yerde 10 dakikadan uzun kaldığında burada görünecek." +
-                    (lastTime?.let { "\nSon konum: ${fmtTime(it)}" } ?: ""),
+                Text(L("Kayıt açık. Yola çıktığında ya da bir yerde 10 dakikadan uzun kaldığında burada görünecek.") +
+                    (lastTime?.let { L("\nSon konum: %1\$s", fmtTime(it)) } ?: ""),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
             else -> {
-                Text("Bu dönemde kayıt yok", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(L("Bu dönemde kayıt yok"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton(onClick = onPickDay) { Text("Takvimden gün seç") }
+                OutlinedButton(onClick = onPickDay) { Text(L("Takvimden gün seç")) }
             }
         }
     }
@@ -1028,4 +1033,13 @@ private fun setupDayLayers(h: MapHandle, primary: Int, surface: Int) {
         PropertyFactory.circleStrokeColor("#FFFFFF"),
         PropertyFactory.circleStrokeWidth(3f),
         PropertyFactory.circleRadius(9f)))
+}
+
+
+@Composable
+private fun MiniStat(value: String, label: String, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
 }

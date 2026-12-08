@@ -101,22 +101,22 @@ fun RangeDialog(initial: Period?, onApply: (Period) -> Unit, onDismiss: () -> Un
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Zaman aralığı") },
+        title = { Text(L("Zaman aralığı")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val n = LocalDateTime.now().withSecond(0).withNano(0)
-                    AssistChip(onClick = { preset(n.minusHours(3), n) }, label = { Text("Son 3 saat") })
-                    AssistChip(onClick = { preset(n.toLocalDate().minusDays(1).atStartOfDay(), n.toLocalDate().atStartOfDay()) }, label = { Text("Dün") })
-                    AssistChip(onClick = { preset(n.toLocalDate().minusDays(6).atStartOfDay(), n) }, label = { Text("Son 7 gün") })
-                    AssistChip(onClick = { preset(n.toLocalDate().withDayOfMonth(1).atStartOfDay(), n) }, label = { Text("Bu ay") })
+                    AssistChip(onClick = { preset(n.minusHours(3), n) }, label = { Text(L("Son 3 saat")) })
+                    AssistChip(onClick = { preset(n.toLocalDate().minusDays(1).atStartOfDay(), n.toLocalDate().atStartOfDay()) }, label = { Text(L("Dün")) })
+                    AssistChip(onClick = { preset(n.toLocalDate().minusDays(6).atStartOfDay(), n) }, label = { Text(L("Son 7 gün")) })
+                    AssistChip(onClick = { preset(n.toLocalDate().withDayOfMonth(1).atStartOfDay(), n) }, label = { Text(L("Bu ay")) })
                 }
-                Text("Başlangıç", style = MaterialTheme.typography.labelLarge)
+                Text(L("Başlangıç"), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { picking = "fromDate" }, Modifier.weight(1.4f)) { Text(dShort.format(fromDate)) }
                     OutlinedButton(onClick = { picking = "fromTime" }, Modifier.weight(1f)) { Text(fmtMinute(fromTime.hour * 60 + fromTime.minute)) }
                 }
-                Text("Bitiş", style = MaterialTheme.typography.labelLarge)
+                Text(L("Bitiş"), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { picking = "toDate" }, Modifier.weight(1.4f)) { Text(dShort.format(toDate)) }
                     OutlinedButton(onClick = { picking = "toTime" }, Modifier.weight(1f)) { Text(fmtMinute(toTime.hour * 60 + toTime.minute)) }
@@ -124,18 +124,18 @@ fun RangeDialog(initial: Period?, onApply: (Period) -> Unit, onDismiss: () -> Un
                 Row(Modifier.fillMaxWidth().clickable { daily = !daily }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = daily, onCheckedChange = { daily = it })
                     Column {
-                        Text("Her gün yalnızca bu saatler", style = MaterialTheme.typography.bodyMedium)
+                        Text(L("Her gün yalnızca bu saatler"), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "Ör. bir hafta boyunca her gün ${fmtMinute(fromTime.hour * 60 + fromTime.minute)}–${fmtMinute(toTime.hour * 60 + toTime.minute)} arası",
+                            L("Ör. bir hafta boyunca her gün %1\$s–%2\$s arası", fmtMinute(fromTime.hour * 60 + fromTime.minute), fmtMinute(toTime.hour * 60 + toTime.minute)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                if (build() == null) Text("Bitiş, başlangıçtan sonra olmalı", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (build() == null) Text(L("Bitiş, başlangıçtan sonra olmalı"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { build()?.let(onApply) }, enabled = build() != null) { Text("Göster") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
+        confirmButton = { TextButton(onClick = { build()?.let(onApply) }, enabled = build() != null) { Text(L("Göster")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Vazgeç")) } }
     )
 
     when (picking) {
@@ -149,9 +149,9 @@ fun RangeDialog(initial: Period?, onApply: (Period) -> Unit, onDismiss: () -> Un
                     TextButton(onClick = {
                         st.selectedDateMillis?.let { val d = utcMsToDate(it); if (picking == "fromDate") fromDate = d else toDate = d }
                         picking = ""
-                    }) { Text("Tamam") }
+                    }) { Text(L("Tamam")) }
                 },
-                dismissButton = { TextButton(onClick = { picking = "" }) { Text("Vazgeç") } }
+                dismissButton = { TextButton(onClick = { picking = "" }) { Text(L("Vazgeç")) } }
             ) { DatePicker(st) }
         }
         "fromTime", "toTime" -> {
@@ -165,9 +165,9 @@ fun RangeDialog(initial: Period?, onApply: (Period) -> Unit, onDismiss: () -> Un
                         val t = LocalTime.of(st.hour, st.minute)
                         if (picking == "fromTime") fromTime = t else toTime = t
                         picking = ""
-                    }) { Text("Tamam") }
+                    }) { Text(L("Tamam")) }
                 },
-                dismissButton = { TextButton(onClick = { picking = "" }) { Text("Vazgeç") } }
+                dismissButton = { TextButton(onClick = { picking = "" }) { Text(L("Vazgeç")) } }
             )
         }
     }
@@ -178,21 +178,21 @@ fun NameDialog(initial: String = "", onSave: (String) -> Unit, onDismiss: () -> 
     var name by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Bu yere isim ver") },
+        title = { Text(L("Bu yere isim ver")) },
         text = {
             Column {
-                OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text("Ör. İş, Ev, Spor salonu") })
+                OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text(L("Ör. İş, Ev, Spor salonu")) })
                 Spacer(Modifier.height(6.dp))
-                Text("150 m çevresindeki duraklar bu isimle görünür.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("150 m çevresindeki duraklar bu isimle görünür."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(name.trim()) }, enabled = name.isNotBlank()) { Text("Kaydet") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
+        confirmButton = { TextButton(onClick = { onSave(name.trim()) }, enabled = name.isNotBlank()) { Text(L("Kaydet")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Vazgeç")) } }
     )
 }
 
 /**
- * "Burada ne zaman bulundum?" — bir noktanın 150 m yakınındaki tüm ziyaretler,
+ * L("Burada ne zaman bulundum?") — bir noktanın 150 m yakınındaki tüm ziyaretler,
  * geliş ve çıkış saatleriyle. Kayıtlı yerler için de kullanılır.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -217,17 +217,17 @@ fun VisitsSheet(
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    place?.name ?: address ?: "Seçilen nokta", style = MaterialTheme.typography.titleLarge,
+                    place?.name ?: address ?: L("Seçilen nokta"), style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 val v = visits
                 Text(
-                    if (v == null) "Yükleniyor…" else if (v.isEmpty()) "Burada hiç bulunmamışsın" else "${v.size} kez · toplam ${fmtDuration(v.sumOf { it.second - it.first })}",
+                    if (v == null) L("Yükleniyor…") else if (v.isEmpty()) L("Burada hiç bulunmamışsın") else L("%1\$s kez · toplam %2\$s", v.size, fmtDuration(v.sumOf { it.second - it.first })),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (place == null) OutlinedButton(onClick = onName) { Text("İsim ver") }
-            else TextButton(onClick = { onDeletePlace(place) }) { Text("İsmi kaldır", color = MaterialTheme.colorScheme.error) }
+            if (place == null) OutlinedButton(onClick = onName) { Text(L("İsim ver")) }
+            else TextButton(onClick = { onDeletePlace(place) }) { Text(L("İsmi kaldır"), color = MaterialTheme.colorScheme.error) }
         }
         val v = visits
         if (v == null) {
@@ -242,8 +242,8 @@ fun VisitsSheet(
                         headlineContent = { Text(DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", TR).format(d)) },
                         supportingContent = {
                             Text(
-                                if (e - s < 3 * 60_000) "Geçiş · ${fmtTime(s)}"
-                                else "Geliş ${fmtTime(s)} · Çıkış ${if (sameDay) fmtTime(e) else fmtDateTime(e)}"
+                                if (e - s < 3 * 60_000) L("Geçiş · %1\$s", fmtTime(s))
+                                else L("Geliş %1\$s · Çıkış %2\$s", fmtTime(s), if (sameDay) fmtTime(e) else fmtDateTime(e))
                             )
                         },
                         trailingContent = { if (e - s >= 3 * 60_000) Text(fmtDuration(e - s), style = MaterialTheme.typography.labelLarge) },
@@ -256,7 +256,7 @@ fun VisitsSheet(
     }
 }
 
-/** Gün seçici: takvim + "Bugün" ve "1 yıl önce" kısayolları. */
+/** Gün seçici: takvim + L("Bugün") ve L("1 yıl önce") kısayolları. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayPickerDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
@@ -270,12 +270,12 @@ fun DayPickerDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: 
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { st.selectedDateMillis?.let { onPick(utcMsToDate(it)) } ?: onDismiss() }) { Text("Git") }
+            TextButton(onClick = { st.selectedDateMillis?.let { onPick(utcMsToDate(it)) } ?: onDismiss() }) { Text(L("Git")) }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { onPick(initial.minusYears(1)) }) { Text("1 yıl önce") }
-                TextButton(onClick = { onPick(today) }) { Text("Bugün") }
+                TextButton(onClick = { onPick(initial.minusYears(1)) }) { Text(L("1 yıl önce")) }
+                TextButton(onClick = { onPick(today) }) { Text(L("Bugün")) }
             }
         }
     ) { DatePicker(st, showModeToggle = false) }
@@ -290,29 +290,29 @@ fun NoteDialog(
     var capsule by remember { mutableStateOf(initialCapsule) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (canDelete) "Notu düzenle" else "Not ekle") },
+        title = { Text(if (canDelete) L("Notu düzenle") else L("Not ekle")) },
         text = {
             Column {
                 OutlinedTextField(
                     text, { text = it }, minLines = 3, maxLines = 8,
-                    placeholder = { Text("Ör. Annemlere gittik, doğum günü") },
+                    placeholder = { Text(L("Ör. Annemlere gittik, doğum günü")) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(Modifier.fillMaxWidth().clickable { capsule = !capsule }.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(capsule, { capsule = it })
                     Column {
-                        Text("Zaman kapsülü", style = MaterialTheme.typography.bodyMedium)
-                        Text("Buraya tekrar geldiğimde (en erken yarın) bildirim olarak göster",
+                        Text(L("Zaman kapsülü"), style = MaterialTheme.typography.bodyMedium)
+                        Text(L("Buraya tekrar geldiğimde (en erken yarın) bildirim olarak göster"),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(text.trim(), capsule) }, enabled = text.isNotBlank()) { Text("Kaydet") } },
+        confirmButton = { TextButton(onClick = { onSave(text.trim(), capsule) }, enabled = text.isNotBlank()) { Text(L("Kaydet")) } },
         dismissButton = {
             Row {
-                if (canDelete) TextButton(onClick = onDelete) { Text("Sil", color = MaterialTheme.colorScheme.error) }
-                TextButton(onClick = onDismiss) { Text("Vazgeç") }
+                if (canDelete) TextButton(onClick = onDelete) { Text(L("Sil"), color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = onDismiss) { Text(L("Vazgeç")) }
             }
         }
     )
@@ -342,15 +342,15 @@ fun TripsSheet(fromId: String, toId: String, fromName: String, toName: String, o
             Text("$fromName → $toName", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2)
             val t = trips
             if (t == null) CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally))
-            else if (t.isEmpty()) Text("Son 6 ayda başka sefer yok.", Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else if (t.isEmpty()) Text(L("Son 6 ayda başka sefer yok."), Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             else {
                 val fastest = t.minBy { it.end - it.start }; val slowest = t.maxBy { it.end - it.start }
                 val avg = t.map { it.end - it.start }.average().toLong()
-                Text("${t.size} sefer · ortalama ${fmtDuration(avg)} · en hızlı ${fmtDuration(fastest.end - fastest.start)}",
+                Text(L("%1\$s sefer · ortalama %2\$s · en hızlı %3\$s", t.size, fmtDuration(avg), fmtDuration(fastest.end - fastest.start)),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp).padding(top = 8.dp)) {
                     items(t) { tr ->
-                        val tag = when (tr) { fastest -> " · en hızlı"; slowest -> " · en yavaş"; else -> "" }
+                        val tag = when (tr) { fastest -> L(" · en hızlı"); slowest -> L(" · en yavaş"); else -> "" }
                         ListItem(
                             headlineContent = { Text(DateTimeFormatter.ofPattern("d MMMM EEEE", TR).format(tr.day) + tag) },
                             supportingContent = { Text("${fmtTime(tr.start)} → ${fmtTime(tr.end)} · ${fmtDistance(tr.distance)}") },

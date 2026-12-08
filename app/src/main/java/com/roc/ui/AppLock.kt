@@ -65,7 +65,7 @@ object AppLock {
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
                 .setTitle(title)
-                .setSubtitle("Kilidi açmak için kimliğini doğrula")
+                .setSubtitle(L("Kilidi açmak için kimliğini doğrula"))
                 .setAllowedAuthenticators(AUTH)
                 .build()
         )
@@ -84,9 +84,9 @@ fun LockScreen() {
         ) {
             Icon(Icons.Outlined.Lock, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(16.dp))
-            Text("Roc kilitli", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(L("Roc kilitli"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(24.dp))
-            Button(onClick = { AppLock.authenticate(a) }) { Text("Kilidi aç") }
+            Button(onClick = { AppLock.authenticate(a) }) { Text(L("Kilidi aç")) }
         }
     }
 }

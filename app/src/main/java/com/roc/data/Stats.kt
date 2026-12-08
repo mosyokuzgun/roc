@@ -1,5 +1,7 @@
 package com.roc.data
 
+import com.roc.ui.L
+
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
@@ -89,7 +91,7 @@ object Stats {
         return res
     }
 
-    /** Hücre anahtarı (~280 m): "yeni yer" sayımında kullanılır. */
+    /** Hücre anahtarı (~280 m): L("yeni yer") sayımında kullanılır. */
     fun placeKey(lat: Double, lon: Double): Long {
         val y = Math.round(lat * 400).toLong()
         val x = Math.round(lon * 400).toLong()
@@ -165,7 +167,7 @@ data class Note(
     fun belongsTo(s: Stop) = start <= s.end && end >= s.start && Geo.dist(lat, lon, s.lat, s.lon) <= 200
 }
 
-/** Kayıtlı yer (ör. "İş"). */
+/** Kayıtlı yer (ör. L("İş")). */
 data class Place(val id: Long, val name: String, val lat: Double, val lon: Double, val radius: Float = 150f)
 
 fun List<Place>.match(lat: Double, lon: Double): Place? =

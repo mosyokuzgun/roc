@@ -49,14 +49,14 @@ fun NotesScreen() {
         OutlinedTextField(
             q, { q = it }, singleLine = true,
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            placeholder = { Text("Notlarda ara") },
+            placeholder = { Text(L("Notlarda ara")) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
         )
         val list = notes
         if (list != null && list.isEmpty()) {
             Text(
-                if (q.isBlank()) "Henüz not yok. Günlük ekranında bir durağın ⋮ menüsünden not ekleyebilirsin."
-                else "\"$q\" için not bulunamadı.",
+                if (q.isBlank()) L("Henüz not yok. Günlük ekranında bir durağın ⋮ menüsünden not ekleyebilirsin.")
+                else L("\"%1\$s\" için not bulunamadı.", q),
                 Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

@@ -70,28 +70,28 @@ fun RoutineScreen() {
     }
     val d = data
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text("Son 4 hafta · kayıtlı günlerin ortalaması", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(L("Son 4 hafta · kayıtlı günlerin ortalaması"), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         if (d == null) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-        if (!d.hasWork) Text("İş yerin henüz tanınmadı. Hafta içi gündüz düzenli kaldığın bir yer olunca kendiliğinden \"İş\" olarak işaretlenir. İstersen bir durağa \"İş\" diye isim de verebilirsin.",
+        if (!d.hasWork) Text(L("İş yerin henüz tanınmadı. Hafta içi gündüz düzenli kaldığın bir yer olunca kendiliğinden \"İş\" olarak işaretlenir. İstersen bir durağa \"İş\" diye isim de verebilirsin."),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatCard("Ort. işe varış", d.avgArrive?.let { fmtMinute(it) } ?: "–", Modifier.weight(1f))
-                StatCard("Ort. işten çıkış", d.avgLeave?.let { fmtMinute(it) } ?: "–", Modifier.weight(1f))
-                StatCard("İşte", d.avgWorkMs?.let { fmtDuration(it) } ?: "–", Modifier.weight(1f), sub = "gün başına")
+                StatCard(L("Ort. işe varış"), d.avgArrive?.let { fmtMinute(it) } ?: "–", Modifier.weight(1f))
+                StatCard(L("Ort. işten çıkış"), d.avgLeave?.let { fmtMinute(it) } ?: "–", Modifier.weight(1f))
+                StatCard(L("İşte"), d.avgWorkMs?.let { fmtDuration(it) } ?: "–", Modifier.weight(1f), sub = L("gün başına"))
             }
-            Text("İşe gidiş süresi", Modifier.padding(top = 18.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(L("İşe gidiş süresi"), Modifier.padding(top = 18.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             for ((w, m, e) in d.commute) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                 Text(java.time.format.DateTimeFormatter.ofPattern("d MMM", TR).format(w) + " haftası", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text("sabah ${m?.let { fmtDuration(it) } ?: "–"} · akşam ${e?.let { fmtDuration(it) } ?: "–"}",
+                Text(L("sabah %1\$s · akşam %2\$s", m?.let { fmtDuration(it) } ?: "–", e?.let { fmtDuration(it) } ?: "–"),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // Haftanın günlerine göre dağılım
-        Text("Günlerin nasıl geçiyor", Modifier.padding(top = 18.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(L("Günlerin nasıl geçiyor"), Modifier.padding(top = 18.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         val colors = listOf(HOME_COLOR, WORK_COLOR, androidx.compose.ui.graphics.Color(0xFFFBBF24), MOVE_COLOR)
         val track = MaterialTheme.colorScheme.surfaceContainerHighest
-        val names = listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")
+        val names = weekdayShort()
         d.byWeekday.forEachIndexed { i, a ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(names[i], Modifier.width(36.dp), style = MaterialTheme.typography.labelMedium)
@@ -103,7 +103,7 @@ fun RoutineScreen() {
             }
         }
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf("Ev", "İş", "Dışarı", "Yol").forEachIndexed { k, n ->
+            listOf(L("Ev"), L("İş"), L("Dışarı"), L("Yol")).forEachIndexed { k, n ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(colors[k]))
                     Text(" $n", style = MaterialTheme.typography.labelSmall)

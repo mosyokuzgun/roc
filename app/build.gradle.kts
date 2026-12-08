@@ -10,13 +10,13 @@ fun localProp(k: String): String? = rootProject.file("local.properties").takeIf 
 
 android {
     namespace = "com.roc"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.roc.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 28
-        versionName = "1.27"
+        targetSdk = 36
+        versionCode = 29
+        versionName = "1.28"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     signingConfigs {
@@ -46,6 +46,7 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    implementation("com.google.code.gson:gson:2.11.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")

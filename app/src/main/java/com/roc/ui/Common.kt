@@ -24,7 +24,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-val TR: Locale = Locale.forLanguageTag("tr-TR")
+/** Biçimlendirme dili: cihaz dili (tarih, ay adları, sayılar). */
+val TR: Locale get() = Locale.getDefault()
+
+fun weekdayShort(): List<String> = java.time.DayOfWeek.entries.map { it.getDisplayName(java.time.format.TextStyle.SHORT, TR).trimEnd('.') }
+fun monthInitials(): List<String> = java.time.Month.entries.map { it.getDisplayName(java.time.format.TextStyle.NARROW, TR) }
 val zone: ZoneId get() = ZoneId.systemDefault()
 
 fun LocalDate.startMs() = atStartOfDay(zone).toInstant().toEpochMilli()
@@ -33,7 +37,16 @@ fun Long.toLocalTime() = Instant.ofEpochMilli(this).atZone(zone).toLocalTime()
 private val hm = DateTimeFormatter.ofPattern("HH:mm", TR)
 fun fmtTime(ms: Long): String = hm.format(ms.toLocalTime())
 
-fun fmtDistance(m: Double): String = when {
+/** Tam sayı: "92 km" / "57 mi". */
+fun fmtDistanceShort(m: Double): String = if (Units.miles) "${(m / 1609.34).toInt()} mi" else "${(m / 1000).toInt()} km"
+
+object Units { @Volatile var miles = false }
+
+fun fmtDistance(m: Double): String = if (Units.miles) when {
+    m < 160.9 -> "${(m * 3.28084).toInt()} ft"
+    m < 160_934 -> String.format(TR, "%.1f mi", m / 1609.34)
+    else -> String.format(TR, "%,d mi", (m / 1609.34).toInt())
+} else when {
     m < 1000 -> "${m.toInt()} m"
     m < 100_000 -> String.format(TR, "%.1f km", m / 1000)
     else -> String.format(TR, "%,d km", (m / 1000).toInt())
@@ -50,7 +63,7 @@ fun fmtDuration(ms: Long): String {
 }
 
 fun fmtHours(minutes: Float): String =
-    if (minutes < 90) "${minutes.toInt()} dk" else String.format(TR, "%.0f saat", minutes / 60)
+    if (minutes < 90) "${minutes.toInt()} dk" else String.format(TR, L("%.0f saat"), minutes / 60)
 
 /** İzinleri isteyip servisi başlatan fonksiyon döndürür. */
 @Composable
@@ -72,7 +85,7 @@ fun shortAddress(ctx: Context, lat: Double, lon: Double): String? = try {
     if (!Geocoder.isPresent() || !com.roc.data.Prefs.geocode(ctx)) null
     else Geocoder(ctx, TR).getFromLocation(lat, lon, 1)?.firstOrNull()?.let { a ->
         // "İsimsiz Yol" / "Unnamed Road" yerine mahalle ve ilçe
-        val street = a.thoroughfare?.takeUnless { it.contains("İsimsiz", true) || it.contains("Unnamed", true) }
+        val street = a.thoroughfare?.takeUnless { it.contains(L("İsimsiz"), true) || it.contains("Unnamed", true) }
         val area = a.subLocality ?: a.locality ?: a.subAdminArea
         val town = a.subAdminArea ?: a.locality
         val parts = if (street != null) listOfNotNull(street, area) else listOfNotNull(area, town)

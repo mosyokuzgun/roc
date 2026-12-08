@@ -60,7 +60,7 @@ private class WeekData(
     val steps: Int,
 )
 
-private val dayLabels = listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")
+private val dayLabels get() = weekdayShort()
 
 @Composable
 fun SummaryScreen() {
@@ -104,10 +104,10 @@ fun SummaryScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { offset++ }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Önceki hafta") }
+            IconButton(onClick = { offset++ }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, L("Önceki hafta")) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    when (offset) { 0 -> "Bu hafta"; 1 -> "Geçen hafta"; else -> "$offset hafta önce" },
+                    when (offset) { 0 -> L("Bu hafta"); 1 -> L("Geçen hafta"); else -> L("%1\$s hafta önce", offset) },
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold
                 )
                 val f = DateTimeFormatter.ofPattern("d MMMM", TR)
@@ -117,17 +117,17 @@ fun SummaryScreen() {
                 )
             }
             IconButton(onClick = { offset-- }, enabled = offset > 0) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Sonraki hafta")
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, L("Sonraki hafta"))
             }
         }
 
         val d = data ?: return@Column
         if (!d.hasData || (d.totalM < 50 && d.activeDays <= 1)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Bu hafta için kayıt yok", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(L("Bu hafta için kayıt yok"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Kayıt açık kaldıkça mesafe, yeni yerler ve günlük grafik burada oluşur.",
+                    L("Kayıt açık kaldıkça mesafe, yeni yerler ve günlük grafik burada oluşur."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
@@ -138,7 +138,7 @@ fun SummaryScreen() {
         // Büyük mesafe kartı
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("Toplam yol", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(L("Toplam yol"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
                     fmtDistance(d.totalM),
                     style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
@@ -146,13 +146,13 @@ fun SummaryScreen() {
                 )
                 val change = when {
                     d.prevTotalM < 100 && d.totalM < 100 -> null
-                    d.prevTotalM < 100 -> "Geçen hafta neredeyse hiç yol yoktu"
+                    d.prevTotalM < 100 -> L("Geçen hafta neredeyse hiç yol yoktu")
                     else -> {
                         val pct = ((d.totalM - d.prevTotalM) / d.prevTotalM * 100).roundToInt()
                         when {
-                            pct > 0 -> "Geçen haftaya göre %$pct daha fazla"
-                            pct < 0 -> "Geçen haftaya göre %${-pct} daha az"
-                            else -> "Geçen haftayla aynı"
+                            pct > 0 -> L("Geçen haftaya göre %%%1\$s daha fazla", pct)
+                            pct < 0 -> L("Geçen haftaya göre %%%1\$s daha az", -pct)
+                            else -> L("Geçen haftayla aynı")
                         }
                     }
                 }
@@ -161,28 +161,28 @@ fun SummaryScreen() {
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatCard("Durulan yer", d.places.toString(), Modifier.weight(1f), sub = "farklı")
+            StatCard(L("Durulan yer"), d.places.toString(), Modifier.weight(1f), sub = L("farklı"))
             // İlk haftada her yer "yeni" olduğu için aynı sayıyı iki kez göstermeyelim
-            if (!d.firstWeek) StatCard("Yeni yer", d.newPlaces.toString(), Modifier.weight(1f), sub = "ilk kez")
-            StatCard("Aktif gün", "${d.activeDays}/7", Modifier.weight(1f))
+            if (!d.firstWeek) StatCard(L("Yeni yer"), d.newPlaces.toString(), Modifier.weight(1f), sub = L("ilk kez"))
+            StatCard(L("Aktif gün"), "${d.activeDays}/7", Modifier.weight(1f))
         }
 
         // Sürüş ve adımlar
         if (d.driving.trips > 0 || d.steps > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (d.driving.trips > 0) {
-                StatCard("Sürüş", fmtDuration(d.driving.drivingMs), Modifier.weight(1f), sub = "${d.driving.trips} yolculuk")
-                StatCard("En yüksek hız", "${d.driving.maxKmh} km/sa", Modifier.weight(1f))
-                StatCard("En uzun", fmtDistance(d.driving.longestM), Modifier.weight(1f))
+                StatCard(L("Sürüş"), fmtDuration(d.driving.drivingMs), Modifier.weight(1f), sub = "${d.driving.trips} yolculuk")
+                StatCard(L("En yüksek hız"), "${d.driving.maxKmh} km/sa", Modifier.weight(1f))
+                StatCard(L("En uzun"), fmtDistance(d.driving.longestM), Modifier.weight(1f))
             }
-            if (d.driving.trips == 0 && d.steps > 0) StatCard("Adım", String.format(TR, "%,d", d.steps), Modifier.weight(1f))
+            if (d.driving.trips == 0 && d.steps > 0) StatCard(L("Adım"), String.format(TR, "%,d", d.steps), Modifier.weight(1f))
         }
-        if (d.driving.trips > 0 && d.steps > 0) Text(String.format(TR, "%,d adım", d.steps),
+        if (d.driving.trips > 0 && d.steps > 0) Text(String.format(TR, L("%,d adım"), d.steps),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         // Günlük mesafe grafiği
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("Günlük mesafe", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(L("Günlük mesafe"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(12.dp))
                 val maxKm = (d.dailyKm.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
                 val bar = MaterialTheme.colorScheme.primary
@@ -227,12 +227,12 @@ fun SummaryScreen() {
             if (best.value > 0.1) {
                 val dayName = DateTimeFormatter.ofPattern("EEEE", TR).format(weekStart.plusDays(best.index.toLong()))
                 Text(
-                    "En hareketli gün: $dayName · ${fmtDistance(best.value * 1000)}",
+                    L("En hareketli gün: %1\$s · %2\$s", dayName, fmtDistance(best.value * 1000)),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else {
-            Text("Bu hafta için kayıt yok.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(L("Bu hafta için kayıt yok."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(8.dp))
     }

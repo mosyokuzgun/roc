@@ -27,6 +27,8 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -71,12 +73,17 @@ fun LibreMap(
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     // Harita kapatıldıktan sonra gelen geri çağrıları yok say (aksi halde yerel kodda çöker)
     val alive = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+    val styleFailed = remember { mutableStateOf(false) }
 
     val mapView = remember {
         ensureMapLibre(ctx)
         // TextureView modu: Compose içinde sıradan bir görünüm gibi davranır (siyah ekran/üst üste binme olmaz)
-        MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(true)).apply {
+        MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(true)
+            .foregroundLoadColor(if (dark) 0xFF1A1D24.toInt() else 0xFFEEF0F5.toInt())).apply {
+            setBackgroundColor(if (dark) 0xFF1A1D24.toInt() else 0xFFEEF0F5.toInt())
             onCreate(null)
+            // Harita sunucusuna ulaşılamazsa: sade bir zemin stiliyle devam (rota ve duraklar yine çizilir)
+            addOnDidFailLoadingMapListener { if (alive.get()) styleFailed.value = true }
             getMapAsync { m ->
                 if (!alive.get()) return@getMapAsync
                 map = m
@@ -97,10 +104,14 @@ fun LibreMap(
 
     // Stil (açık/koyu) yükle; tema değişince yeniden
     val m = map
-    DisposableEffect(m, dark) {
-        if (m != null) {
+    val failed = styleFailed.value
+    DisposableEffect(m, dark, failed) {
+        if (m != null && (!failed || handle == null)) {
             handle = null
-            m.setStyle(Style.Builder().fromUri(if (dark) STYLE_DARK else STYLE_LIGHT)) { st ->
+            val bg = if (dark) "#1A1D24" else "#EEF0F5"
+            val b = if (failed) Style.Builder().fromJson("{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"$bg\"}}]}")
+                else Style.Builder().fromUri(if (dark) STYLE_DARK else STYLE_LIGHT)
+            m.setStyle(b) { st ->
                 if (!alive.get() || !st.isFullyLoaded) return@setStyle
                 val h = MapHandle(m, st, dark)
                 try { readyCb(h) } catch (e: Exception) { com.roc.CrashLog.record(ctx, "Harita katmanları kurulamadı", e) }
@@ -137,9 +148,10 @@ fun LibreMap(
         }
     }
 
+    androidx.compose.foundation.layout.Box(modifier.clipToBounds()) {
     AndroidView(
         factory = { mapView },
-        modifier = modifier.clipToBounds(),
+        modifier = Modifier.matchParentSize(),
         update = {
             val h = handle
             if (h != null && alive.get() && h.style.isFullyLoaded) {
@@ -147,6 +159,9 @@ fun LibreMap(
             }
         }
     )
+    if (handle == null) androidx.compose.material3.LinearProgressIndicator(
+        Modifier.align(androidx.compose.ui.Alignment.TopCenter).fillMaxWidth().height(2.dp))
+    }
 }
 
 // ---------- Yardımcılar ----------

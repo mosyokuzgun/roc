@@ -1,10 +1,12 @@
 package com.roc.data
 
+import com.roc.ui.L
+
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Sürüş, rutin, işe gidiş ve "aynı yol" hesapları (Android'den bağımsız, test edilebilir). */
+/** Sürüş, rutin, işe gidiş ve L("aynı yol") hesapları (Android'den bağımsız, test edilebilir). */
 object Insights {
 
     data class Driving(val drivingMs: Long, val maxKmh: Int, val longestM: Double, val trips: Int)

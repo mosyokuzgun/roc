@@ -41,7 +41,7 @@ private class PlaceRow(
 
 private class PlacesData(val rows: List<PlaceRow>, val regions: Map<String, List<Pair<String, Long>>>)
 
-private val placeRanges = listOf("30 gün" to 30L, "90 gün" to 90L, "1 yıl" to 365L, "Tümü" to 0L)
+private val placeRanges = listOf(L("30 gün") to 30L, L("90 gün") to 90L, L("1 yıl") to 365L, L("Tümü") to 0L)
 
 /** Yerler: gittiğin tüm yerler (ziyaret sayısı, toplam süre, son ziyaret) + gezilen il ve ilçeler. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,8 +67,8 @@ fun PlacesScreen() {
         if (d == null) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)); return@Column }
         val ilce = d.regions.values.sumOf { it.size }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${d.rows.size} yer · ${d.regions.size} il · $ilce ilçe", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            if (d.regions.isNotEmpty()) TextButton(onClick = { showRegions = true }) { Text("İl ve ilçeler") }
+            Text(L("%1\$s yer · %2\$s il · %3\$s ilçe", d.rows.size, d.regions.size, ilce), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            if (d.regions.isNotEmpty()) TextButton(onClick = { showRegions = true }) { Text(L("İl ve ilçeler")) }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             items(d.rows, key = { it.id }) { r ->
@@ -78,7 +78,7 @@ fun PlacesScreen() {
                     Column(Modifier.weight(1f)) {
                         Text(r.name ?: String.format(TR, "%.4f, %.4f", r.lat, r.lon), style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${r.visits} ziyaret · son " + DateTimeFormatter.ofPattern("d MMM", TR).format(Instant.ofEpochMilli(r.last).atZone(zone)),
+                        Text(L("%1\$s ziyaret · son ", r.visits) + DateTimeFormatter.ofPattern("d MMM", TR).format(Instant.ofEpochMilli(r.last).atZone(zone)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(fmtDuration(r.totalMs), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -96,16 +96,16 @@ fun PlacesScreen() {
     }
     if (showRegions) ModalBottomSheet(onDismissRequest = { showRegions = false }) {
         val regions = data?.regions.orEmpty()
-        Text("Gezilen il ve ilçeler", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(L("Gezilen il ve ilçeler"), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp).padding(horizontal = 20.dp, vertical = 8.dp)) {
             for ((il, list) in regions.entries.sortedByDescending { it.value.size }) {
                 item(key = "il$il") {
-                    Text("$il · ${list.size} ilçe", Modifier.padding(top = 12.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(L("%1\$s · %2\$s ilçe", il, list.size), Modifier.padding(top = 12.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }
                 items(list.sortedBy { it.second }, key = { "$il/${it.first}" }) { (ilce, first) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Text(ilce, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text("ilk " + DateTimeFormatter.ofPattern("d MMM yyyy", TR).format(Instant.ofEpochMilli(first).atZone(zone)),
+                        Text(L("ilk ") + DateTimeFormatter.ofPattern("d MMM yyyy", TR).format(Instant.ofEpochMilli(first).atZone(zone)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

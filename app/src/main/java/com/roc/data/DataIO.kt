@@ -1,9 +1,11 @@
 package com.roc.data
 
+import com.roc.ui.L
+
 import android.content.Context
 import android.net.Uri
-import android.util.JsonReader
-import android.util.JsonToken
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.InputStream
@@ -24,7 +26,11 @@ import java.util.Locale
 object DataIO {
     data class Result(val read: Int, val added: Int)
 
+    /** Yedek biçim sürümü. Biçim değişirse artar; eski sürümler okunmaya devam eder. */
+    const val BACKUP_VERSION = 1
+
     fun writeCsv(db: LocationDb, w: Writer) {
+        w.write("# roc-backup v$BACKUP_VERSION\n")
         w.write("time,lat,lon,accuracy_m,speed_ms,altitude_m\n")
         db.forEach(0, Long.MAX_VALUE) { p, alt ->
             w.write("${Instant.ofEpochMilli(p.t)},${p.lat},${p.lon},${p.acc},${p.speed},${alt ?: ""}\n")
@@ -103,7 +109,8 @@ object DataIO {
         return Result(sink.read, sink.added)
     }
 
-    private class Sink(val db: LocationDb) {
+    internal class Sink(private val insert: (List<Pair<Pt, Double?>>) -> Int) {
+        constructor(db: LocationDb) : this({ db.insertBatch(it) })
         val buf = ArrayList<Pair<Pt, Double?>>()
         var read = 0
         var added = 0
@@ -112,14 +119,19 @@ object DataIO {
             if (buf.size >= 2000) flush()
         }
         fun flush() {
-            if (buf.isNotEmpty()) { added += db.insertBatch(buf); buf.clear() }
+            if (buf.isNotEmpty()) { added += insert(buf.toList()); buf.clear() }
         }
     }
 
     // ---------- CSV ----------
-    private fun csv(ins: InputStream, sink: Sink) {
+    internal fun csv(ins: InputStream, sink: Sink) {
         ins.bufferedReader().useLines { lines ->
             for (line in lines) {
+                if (line.startsWith("# roc-backup v")) {
+                    val v = line.removePrefix("# roc-backup v").trim().toIntOrNull() ?: 1
+                    if (v > BACKUP_VERSION) throw IllegalStateException(L("Bu yedek Roc'un daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip tekrar dene."))
+                    continue
+                }
                 val f = line.split(',', ';', '\t').map { it.trim().trim('"') }
                 if (f.size < 3) continue
                 val t = Parse.time(f[0]) ?: continue
@@ -171,7 +183,7 @@ object DataIO {
     }
 
     // ---------- Google Zaman Çizelgesi ----------
-    private fun google(ins: InputStream, sink: Sink) {
+    internal fun google(ins: InputStream, sink: Sink) {
         val r = JsonReader(InputStreamReader(ins, Charsets.UTF_8))
         r.isLenient = true
         readValue(r, null, sink)

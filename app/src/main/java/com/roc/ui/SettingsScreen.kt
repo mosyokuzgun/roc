@@ -35,6 +35,13 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -130,7 +137,7 @@ fun SettingsScreen() {
 
     fun runImport(uri: android.net.Uri, password: String?) {
         scope.launch {
-            busy = "İçe aktarılıyor… (büyük dosyalarda birkaç dakika sürebilir)"
+            busy = L("İçe aktarılıyor… (büyük dosyalarda birkaç dakika sürebilir)")
             val res = withContext(Dispatchers.IO) {
                 try { DataIO.import(ctx, uri, db, password) }
                 catch (_: DataIO.WrongPassword) { DataIO.Result(-1, 0) }
@@ -141,10 +148,10 @@ fun SettingsScreen() {
             Toast.makeText(
                 ctx,
                 when {
-                    res == null -> "Dosya okunamadı"
-                    res.read == -1 -> "Parola yanlış"
-                    res.read == 0 -> "Dosyada konum kaydı bulunamadı"
-                    else -> String.format(TR, "%,d kayıt okundu, %,d yeni kayıt eklendi", res.read, res.added)
+                    res == null -> L("Dosya okunamadı")
+                    res.read == -1 -> L("Parola yanlış")
+                    res.read == 0 -> L("Dosyada konum kaydı bulunamadı")
+                    else -> String.format(TR, L("%,d kayıt okundu, %,d yeni kayıt eklendi"), res.read, res.added)
                 },
                 Toast.LENGTH_LONG
             ).show()
@@ -160,7 +167,7 @@ fun SettingsScreen() {
                 try { DataIO.writeBackup(ctx, uri, db, pw); true } catch (_: Exception) { false }
             }
             busy = null
-            Toast.makeText(ctx, if (ok) "Yedek kaydedildi" else "Yedek kaydedilemedi", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, if (ok) L("Yedek kaydedildi") else L("Yedek kaydedilemedi"), Toast.LENGTH_LONG).show()
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -181,7 +188,7 @@ fun SettingsScreen() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { notifOk = notificationsAllowed(ctx) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Ayarlar", Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(L("Ayarlar"), Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
 
         // ---------- Durum kartı ----------
         androidx.compose.material3.Card(
@@ -193,29 +200,29 @@ fun SettingsScreen() {
             Column(Modifier.padding(vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Konum kaydı", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(L("Konum kaydı"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (running) "Açık · bildirimden de durdurabilirsin" else "Kapalı",
+                            if (running) L("Açık · bildirimden de durdurabilirsin") else L("Kapalı"),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                     Switch(checked = running, onCheckedChange = { if (it) startTracking() else TrackingService.stop(ctx) })
                 }
                 val problems = buildList {
-                    if (!bgGranted && Build.VERSION.SDK_INT >= 29) add(Triple("Arka planda konum izni yok", "İzin ver") {
+                    if (!bgGranted && Build.VERSION.SDK_INT >= 29) add(Triple(L("Arka planda konum izni yok"), L("İzin ver")) {
                         if (!TrackingService.hasLocationPermission(ctx)) {
-                            Toast.makeText(ctx, "Önce kaydı başlatıp konum izni ver", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, L("Önce kaydı başlatıp konum izni ver"), Toast.LENGTH_SHORT).show()
                         } else bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                     })
-                    if (!batteryOk) add(Triple("Pil optimizasyonu kaydı durdurabilir", "Kapat") { requestIgnoreBattery(ctx) })
-                    if (!notifOk) add(Triple("Bildirimler kapalı", "Aç") { openNotificationSettings(ctx) })
+                    if (!batteryOk) add(Triple(L("Pil optimizasyonu kaydı durdurabilir"), L("Kapat")) { requestIgnoreBattery(ctx) })
+                    if (!notifOk) add(Triple(L("Bildirimler kapalı"), L("Aç")) { openNotificationSettings(ctx) })
                 }
                 androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 if (problems.isEmpty()) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Icon(Icons.Outlined.CheckCircle, null, tint = androidx.compose.ui.graphics.Color(0xFF22C55E))
                         Spacer(Modifier.width(10.dp))
-                        Text("Arka planda kesintisiz çalışmaya hazır", style = MaterialTheme.typography.bodyMedium)
+                        Text(L("Arka planda kesintisiz çalışmaya hazır"), style = MaterialTheme.typography.bodyMedium)
                     }
                 } else problems.forEach { (text, action, fix) ->
                     Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -228,106 +235,118 @@ fun SettingsScreen() {
             }
         }
 
-        // ---------- Kayıt ----------
-        Section("Kayıt")
+        // ---------- Gruplar (her satırda kısa durum) ----------
+        Group(L("Kayıt"), if (smart) L("Akıllı pil modu · %1\$s sn", movingSec) else "Her $movingSec sn", Icons.Outlined.MyLocation) {
         ListItem(
-            headlineContent = { Text("Akıllı pil modu") },
-            supportingContent = { Text("Dururken seyrek, hareket ederken sık kayıt") },
+            headlineContent = { Text(L("Akıllı pil modu")) },
+            supportingContent = { Text(L("Dururken seyrek, hareket ederken sık kayıt")) },
             trailingContent = { Switch(checked = smart, onCheckedChange = { smart = it; Prefs.setSmart(ctx, it); reconfigure() }) }
         )
         ListItem(
-            headlineContent = { Text("Kayıt sıklığı") },
-            supportingContent = { Text("Hareket halinde $movingSec sn" + if (smart) " · sabitken $stillMin dk" else "") },
+            headlineContent = { Text(L("Kayıt sıklığı")) },
+            supportingContent = { Text(L("Hareket halinde %1\$s sn", movingSec) + if (smart) " · sabitken $stillMin dk" else "") },
             trailingContent = { Icon(if (showIntervals) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null) },
             modifier = Modifier.clickableItem { showIntervals = !showIntervals }
         )
         androidx.compose.animation.AnimatedVisibility(showIntervals) {
             Column {
-                Label("Hareket halindeyken")
+                Label(L("Hareket halindeyken"))
                 Segments(listOf(10, 15, 30, 60), movingSec, { "$it sn" }) {
                     movingSec = it; Prefs.setMovingSec(ctx, it); reconfigure()
                 }
                 if (smart) {
-                    Label("Sabitken")
+                    Label(L("Sabitken"))
                     Segments(listOf(2, 5, 10, 15), stillMin, { "$it dk" }) {
                         stillMin = it; Prefs.setStillMin(ctx, it); reconfigure()
                     }
                 }
                 Text(
-                    "Sık kayıt daha düzgün rota, seyrek kayıt daha az pil demek.",
+                    L("Sık kayıt daha düzgün rota, seyrek kayıt daha az pil demek."),
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Section("Akıllı özellikler")
-        SmartSettings(onChanged = { reconfigure() })
-
-        Section("Gizlilik")
-        PrivacySettings()
-
-        Section("Bildirimler")
-        NotificationSettings(onChanged = { reconfigure() })
-
-        if (places.isNotEmpty()) {
-            Section("Yerlerim")
-            places.forEach { pl ->
-                ListItem(
-                    leadingContent = { Icon(Icons.Outlined.Place, null) },
-                    headlineContent = { Text(pl.name) },
-                    supportingContent = { Text("Geliş-çıkış geçmişi") },
-                    modifier = Modifier.clickableItem { openPlace = pl }
-                )
-            }
         }
-
-        Section("Veriler")
+        Group(L("Kayıt sağlığı"), L("Boşluklar ve nedenleri"), Icons.Outlined.MonitorHeart) {
+            SmartSettings("health")
+        }
+        Group(L("Yedek ve veriler"), if (count == 0L) L("Henüz kayıt yok") else String.format(TR, L("%,d kayıt · şifreli"), count), Icons.Outlined.Backup) {
         Text(
-            (if (count == 0L) "Henüz kayıt yok" else String.format(TR, "%,d kayıt", count)) +
+            (if (count == 0L) L("Henüz kayıt yok") else String.format(TR, L("%,d kayıt"), count)) +
                 (since?.let { " · " + DateTimeFormatter.ofPattern("d MMMM yyyy", TR).format(Instant.ofEpochMilli(it).atZone(zone)) + " tarihinden beri" } ?: "") +
-                " · yalnızca bu telefonda, şifreli",
+                L(" · yalnızca bu telefonda, şifreli"),
             Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         ListItem(
             leadingContent = { Icon(Icons.Outlined.Backup, null) },
-            headlineContent = { Text("Yedek al") },
-            supportingContent = { Text("İstersen parolayla şifrelenir") },
+            headlineContent = { Text(L("Yedek al")) },
+            supportingContent = { Text(L("İstersen parolayla şifrelenir")) },
             modifier = Modifier.clickableItem { askBackup = true }
         )
         ListItem(
             leadingContent = { Icon(Icons.Outlined.Restore, null) },
-            headlineContent = { Text("Geri yükle / içe aktar") },
-            supportingContent = { Text("Yedek, GPX ya da Google Zaman Çizelgesi dosyası") },
+            headlineContent = { Text(L("Geri yükle / içe aktar")) },
+            supportingContent = { Text(L("Yedek, GPX ya da Google Zaman Çizelgesi dosyası")) },
             modifier = Modifier.clickableItem { importLauncher.launch(arrayOf("*/*")) }
         )
         ListItem(
             leadingContent = { Icon(Icons.Outlined.FileDownload, null) },
-            headlineContent = { Text("Dışa aktar") },
-            supportingContent = { Text("GPX (harita uygulamaları) ya da CSV (Excel)") },
+            headlineContent = { Text(L("Dışa aktar")) },
+            supportingContent = { Text(L("GPX (harita uygulamaları) ya da CSV (Excel)")) },
             modifier = Modifier.clickableItem { exportPick = true }
         )
         ListItem(
             leadingContent = { Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) },
-            headlineContent = { Text("Tüm verileri sil", color = MaterialTheme.colorScheme.error) },
+            headlineContent = { Text(L("Tüm verileri sil"), color = MaterialTheme.colorScheme.error) },
             modifier = Modifier.clickableItem { confirmDelete = true }
         )
+        if (places.isNotEmpty()) {
+            Section(L("Yerlerim"))
+            places.forEach { pl ->
+                ListItem(
+                    leadingContent = { Icon(Icons.Outlined.Place, null) },
+                    headlineContent = { Text(pl.name) },
+                    supportingContent = { Text(L("Geliş-çıkış geçmişi")) },
+                    modifier = Modifier.clickableItem { openPlace = pl }
+                )
+            }
+        }
+
+        }
+        Group(L("Hatırlatmalar"), if (notifOk) L("Özetler, yer hatırlatıcısı, adım") else L("Bildirimler kapalı"), Icons.Outlined.NotificationsNone) {
+            NotificationSettings(onChanged = { reconfigure() })
+            SmartSettings("remind", onChanged = { reconfigure() })
+        }
+        Group(L("Güvenli varış"), if (Prefs.safePhone(ctx).isBlank()) L("Kapalı") else L("Açık · ") + Prefs.safePhone(ctx), Icons.Outlined.Home) {
+            SmartSettings("safe")
+        }
+        Group(L("Gizlilik ve güvenlik"), (if (Prefs.lockEnabled(ctx)) L("Kilit açık") else L("Kilit kapalı")) + (if (Prefs.geocode(ctx)) L(" · adresler açık") else L(" · adresler kapalı")), Icons.Outlined.Lock) {
+            PrivacySettings()
+        }
+        Group(L("Dil ve birimler"), java.util.Locale.getDefault().displayLanguage.replaceFirstChar { it.uppercase() } + " · " + if (Prefs.miles(ctx)) "mil" else "km", Icons.Outlined.Language) {
+            LanguageUnits()
+        }
+        Group(L("Hakkında"), "Roc ${com.roc.BuildInfo.VERSION}", Icons.Outlined.Info) {
+            About()
+        }
         Spacer(Modifier.height(24.dp))
     }
 
     if (exportPick) {
         AlertDialog(
             onDismissRequest = { exportPick = false },
-            title = { Text("Dışa aktar") },
-            text = { Text("GPX: Google Earth, OsmAnd, Strava gibi harita uygulamaları için.\nCSV: Excel ya da Google E-Tablolar için.") },
+            title = { Text(L("Dışa aktar")) },
+            text = { Text(L("GPX: Google Earth, OsmAnd, Strava gibi harita uygulamaları için.\nCSV: Excel ya da Google E-Tablolar için.")) },
             confirmButton = {
                 Row {
                     TextButton(onClick = { exportPick = false; scope.launch { export(ctx, db, gpx = true) } }) { Text("GPX") }
                     TextButton(onClick = { exportPick = false; scope.launch { export(ctx, db, gpx = false) } }) { Text("CSV") }
                 }
             },
-            dismissButton = { TextButton(onClick = { exportPick = false }) { Text("Vazgeç") } }
+            dismissButton = { TextButton(onClick = { exportPick = false }) { Text(L("Vazgeç")) } }
         )
     }
 
@@ -346,9 +365,9 @@ fun SettingsScreen() {
     if (askBackup) {
 
         PasswordDialog(
-            title = "Yedeği şifrele",
-            message = "Parola koyarsan yedek AES-256 ile şifrelenir ve yalnızca bu parolayla geri yüklenebilir. Parolayı unutursan yedek açılamaz. Boş bırakırsan düz CSV olarak kaydedilir.",
-            confirm = "Devam",
+            title = L("Yedeği şifrele"),
+            message = L("Parola koyarsan yedek AES-256 ile şifrelenir ve yalnızca bu parolayla geri yüklenebilir. Parolayı unutursan yedek açılamaz. Boş bırakırsan düz CSV olarak kaydedilir."),
+            confirm = L("Devam"),
             allowEmpty = true,
             confirmTwice = true,
             onConfirm = { pw ->
@@ -363,19 +382,19 @@ fun SettingsScreen() {
     if (plainWarn) AlertDialog(
         onDismissRequest = { plainWarn = false },
         icon = { Icon(Icons.Outlined.Lock, null) },
-        title = { Text("Şifresiz yedek") },
-        text = { Text("Parolasız yedek düz metindir: dosyayı bulan herkes nerede, ne zaman bulunduğunu görebilir. Buluta ya da mesajla göndereceksen parola koy.") },
+        title = { Text(L("Şifresiz yedek")) },
+        text = { Text(L("Parolasız yedek düz metindir: dosyayı bulan herkes nerede, ne zaman bulunduğunu görebilir. Buluta ya da mesajla göndereceksen parola koy.")) },
         confirmButton = { TextButton(onClick = {
             plainWarn = false; backupPassword = null
             backupLauncher.launch("roc-yedek-${LocalDate.now()}.csv")
-        }) { Text("Yine de şifresiz") } },
-        dismissButton = { TextButton(onClick = { plainWarn = false; askBackup = true }) { Text("Parola koy") } }
+        }) { Text(L("Yine de şifresiz")) } },
+        dismissButton = { TextButton(onClick = { plainWarn = false; askBackup = true }) { Text(L("Parola koy")) } }
     )
     importUri?.let { uri ->
         PasswordDialog(
-            title = "Şifreli yedek",
-            message = "Bu yedek parolayla şifrelenmiş. Parolayı gir.",
-            confirm = "Geri yükle",
+            title = L("Şifreli yedek"),
+            message = L("Bu yedek parolayla şifrelenmiş. Parolayı gir."),
+            confirm = L("Geri yükle"),
             onConfirm = { pw -> importUri = null; runImport(uri, pw) },
             onDismiss = { importUri = null }
         )
@@ -396,15 +415,15 @@ fun SettingsScreen() {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Tüm veriler silinsin mi?") },
-            text = { Text("$count konum kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.") },
+            title = { Text(L("Tüm veriler silinsin mi?")) },
+            text = { Text(L("%1\$s konum kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.", count)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     scope.launch { withContext(Dispatchers.IO) { db.deleteAll() }; reload++ }
-                }) { Text("Sil", color = MaterialTheme.colorScheme.error) }
+                }) { Text(L("Sil"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Vazgeç") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(L("Vazgeç")) } }
         )
     }
 }
@@ -426,7 +445,7 @@ private fun Label(text: String) = Text(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Segments(options: List<Int>, selected: Int, label: (Int) -> String, onSelect: (Int) -> Unit) {
+private fun <T> Segments(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         options.forEachIndexed { i, v ->
             SegmentedButton(
@@ -443,15 +462,10 @@ private fun Modifier.clickableItem(onClick: () -> Unit) = clickable(onClick = on
 private fun isIgnoringBattery(ctx: Context) =
     ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
 
-@SuppressLint("BatteryLife")
-private fun requestIgnoreBattery(ctx: Context) {
-    try {
-        ctx.startActivity(
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
-        )
-    } catch (_: Exception) {
-        ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-    }
+internal fun requestIgnoreBattery(ctx: Context) {
+    // Play kuralı: doğrudan muafiyet istemek yerine pil optimizasyonu listesini aç
+    try { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+    catch (_: Exception) { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
 }
 
 private suspend fun export(ctx: Context, db: LocationDb, gpx: Boolean) {
@@ -467,7 +481,7 @@ private suspend fun export(ctx: Context, db: LocationDb, gpx: Boolean) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    ctx.startActivity(Intent.createChooser(send, "Dışa aktar").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    ctx.startActivity(Intent.createChooser(send, L("Dışa aktar")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -489,24 +503,24 @@ private fun NotificationSettings(onChanged: () -> Unit) {
 
     if (false) {
         ListItem(
-            headlineContent = { Text("Bildirimler kapalı", color = MaterialTheme.colorScheme.error) },
-            supportingContent = { Text("Özetleri ve uyarıları görebilmek için bildirim izni gerekli") },
+            headlineContent = { Text(L("Bildirimler kapalı"), color = MaterialTheme.colorScheme.error) },
+            supportingContent = { Text(L("Özetleri ve uyarıları görebilmek için bildirim izni gerekli")) },
             trailingContent = {
                 TextButton(onClick = {
                     if (Build.VERSION.SDK_INT >= 33) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else openNotificationSettings(ctx)
-                }) { Text("Aç") }
+                }) { Text(L("Aç")) }
             }
         )
     }
     ListItem(
-        headlineContent = { Text("Kayıt bildiriminde günün özeti") },
-        supportingContent = { Text("\"Bugün 12,4 km · Hareket halinde\" gibi") },
+        headlineContent = { Text(L("Kayıt bildiriminde günün özeti")) },
+        supportingContent = { Text(L("\"Bugün 12,4 km · Hareket halinde\" gibi")) },
         trailingContent = { Switch(detail, { detail = it; Prefs.setNotifDetail(ctx, it); onChanged() }) }
     )
     ListItem(
-        headlineContent = { Text("Günlük özet") },
-        supportingContent = { Text("Her akşam: toplam yol, durak sayısı, en uzun durak") },
+        headlineContent = { Text(L("Günlük özet")) },
+        supportingContent = { Text(L("Her akşam: toplam yol, durak sayısı, en uzun durak")) },
         trailingContent = {
             Switch(daily, {
                 daily = it; Prefs.setDailySummary(ctx, it); SummaryNotifier.schedule(ctx)
@@ -515,8 +529,8 @@ private fun NotificationSettings(onChanged: () -> Unit) {
         }
     )
     ListItem(
-        headlineContent = { Text("Haftalık özet") },
-        supportingContent = { Text("Pazar akşamı: haftanın km'si ve yeni yerler") },
+        headlineContent = { Text(L("Haftalık özet")) },
+        supportingContent = { Text(L("Pazar akşamı: haftanın km'si ve yeni yerler")) },
         trailingContent = {
             Switch(weekly, {
                 weekly = it; Prefs.setWeeklySummary(ctx, it); SummaryNotifier.schedule(ctx)
@@ -526,13 +540,13 @@ private fun NotificationSettings(onChanged: () -> Unit) {
     )
     if (daily || weekly) {
         ListItem(
-            headlineContent = { Text("Özet saati") },
+            headlineContent = { Text(L("Özet saati")) },
             trailingContent = { TextButton(onClick = { pickTime = true }) { Text(fmtMinute(minute)) } },
             modifier = Modifier.clickableItem { pickTime = true }
         )
         ListItem(
-            headlineContent = { Text("Örnek gönder") },
-            supportingContent = { Text("Bugünün özetini şimdi bildirim olarak göster") },
+            headlineContent = { Text(L("Örnek gönder")) },
+            supportingContent = { Text(L("Bugünün özetini şimdi bildirim olarak göster")) },
             modifier = Modifier.clickableItem {
                 ensurePermission()
                 Thread { SummaryNotifier.postDaily(ctx) }.start()
@@ -541,18 +555,18 @@ private fun NotificationSettings(onChanged: () -> Unit) {
     }
     var more by remember { mutableStateOf(false) }
     ListItem(
-        headlineContent = { Text(if (more) "Daha az" else "Diğer bildirim ayarları") },
+        headlineContent = { Text(if (more) "Daha az" else L("Diğer bildirim ayarları")) },
         trailingContent = { Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null) },
         modifier = Modifier.clickableItem { more = !more }
     )
     if (more) ListItem(
-        headlineContent = { Text("Konum alınamazsa uyar") },
-        supportingContent = { Text("15 dk boyunca konum gelmezse (konum kapalı, GPS yok)") },
+        headlineContent = { Text(L("Konum alınamazsa uyar")) },
+        supportingContent = { Text(L("15 dk boyunca konum gelmezse (konum kapalı, GPS yok)")) },
         trailingContent = { Switch(warn, { warn = it; Prefs.setWarnNoFix(ctx, it) }) }
     )
     if (more) ListItem(
-        headlineContent = { Text("Sistem bildirim ayarları") },
-        supportingContent = { Text("Ses, titreşim ve kanal ayarları") },
+        headlineContent = { Text(L("Sistem bildirim ayarları")) },
+        supportingContent = { Text(L("Ses, titreşim ve kanal ayarları")) },
         modifier = Modifier.clickableItem { openNotificationSettings(ctx) }
     )
 
@@ -565,9 +579,9 @@ private fun NotificationSettings(onChanged: () -> Unit) {
                 TextButton(onClick = {
                     minute = st.hour * 60 + st.minute
                     Prefs.setSummaryMinute(ctx, minute); SummaryNotifier.schedule(ctx); pickTime = false
-                }) { Text("Tamam") }
+                }) { Text(L("Tamam")) }
             },
-            dismissButton = { TextButton(onClick = { pickTime = false }) { Text("Vazgeç") } }
+            dismissButton = { TextButton(onClick = { pickTime = false }) { Text(L("Vazgeç")) } }
         )
     }
 }
@@ -597,22 +611,22 @@ fun PasswordDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(message, style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.material3.OutlinedTextField(
-                    pw, { pw = it }, label = { Text("Parola") }, singleLine = true,
+                    pw, { pw = it }, label = { Text(L("Parola")) }, singleLine = true,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password)
                 )
                 if (confirmTwice && pw.isNotEmpty()) androidx.compose.material3.OutlinedTextField(
-                    pw2, { pw2 = it }, label = { Text("Parola (tekrar)") }, singleLine = true, isError = mismatch,
+                    pw2, { pw2 = it }, label = { Text(L("Parola (tekrar)")) }, singleLine = true, isError = mismatch,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password)
                 )
-                if (mismatch) Text("Parolalar aynı değil", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (mismatch) Text(L("Parolalar aynı değil"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(pw) }, enabled = (allowEmpty || pw.isNotEmpty()) && !mismatch) { Text(confirm) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Vazgeç")) } }
     )
 }
 
@@ -625,23 +639,23 @@ private fun PrivacySettings() {
     var geo by remember { mutableStateOf(Prefs.geocode(ctx)) }
     ListItem(
         leadingContent = { Icon(Icons.Outlined.Place, null) },
-        headlineContent = { Text("Adresleri göster") },
-        supportingContent = { Text("Durakların sokak/mahalle adı için koordinatlar Google'ın adres servisine gider. Kapalıyken sadece verdiğin isimler ve koordinat görünür.") },
+        headlineContent = { Text(L("Adresleri göster")) },
+        supportingContent = { Text(L("Durakların sokak/mahalle adı için koordinatlar Google'ın adres servisine gider. Kapalıyken sadece verdiğin isimler ve koordinat görünür.")) },
         trailingContent = { Switch(geo, { geo = it; Prefs.setGeocode(ctx, it) }) }
     )
     var after by remember { mutableIntStateOf(Prefs.lockAfterSec(ctx)) }
     ListItem(
         leadingContent = { Icon(Icons.Outlined.Lock, null) },
-        headlineContent = { Text("Uygulama kilidi") },
-        supportingContent = { Text("Açılışta parmak izi, yüz ya da ekran kilidi (PIN/desen) ister") },
+        headlineContent = { Text(L("Uygulama kilidi")) },
+        supportingContent = { Text(L("Açılışta parmak izi, yüz ya da ekran kilidi (PIN/desen) ister")) },
         trailingContent = {
             Switch(lock, { want ->
                 if (!AppLock.available(act)) {
-                    Toast.makeText(ctx, "Önce telefonda bir ekran kilidi ya da parmak izi ayarla", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, L("Önce telefonda bir ekran kilidi ya da parmak izi ayarla"), Toast.LENGTH_LONG).show()
                     return@Switch
                 }
                 // Açarken de kapatırken de kimlik doğrula
-                AppLock.authenticate(act, if (want) "Kilidi aç" else "Kilidi kapat") {
+                AppLock.authenticate(act, if (want) L("Kilidi aç") else L("Kilidi kapat")) {
                     lock = want; Prefs.setLockEnabled(ctx, want)
                     (act as? MainActivity)?.applyRecentsPrivacy()
                 }
@@ -649,23 +663,23 @@ private fun PrivacySettings() {
         }
     )
     if (lock) {
-        Label("Arka plandan dönünce kilitle")
+        Label(L("Arka plandan dönünce kilitle"))
         Segments(listOf(0, 60, 300, 900), after, { if (it == 0) "Hemen" else "${it / 60} dk" }) {
             after = it; Prefs.setLockAfterSec(ctx, it)
         }
     }
     ListItem(
         leadingContent = { Icon(Icons.Outlined.Shield, null) },
-        headlineContent = { Text("Veriler şifreli") },
+        headlineContent = { Text(L("Veriler şifreli")) },
         supportingContent = {
-            Text("AES-256 · anahtar telefonun güvenli donanımında")
+            Text(L("AES-256 · anahtar telefonun güvenli donanımında"))
         }
     )
 }
 
 
 @Composable
-private fun SmartSettings(onChanged: () -> Unit) {
+private fun SmartSettings(part: String, onChanged: () -> Unit = {}) {
     val ctx = LocalContext.current
     var memory by remember { mutableStateOf(Prefs.placeMemory(ctx)) }
     var steps by remember { mutableStateOf(Prefs.steps(ctx)) }
@@ -675,15 +689,15 @@ private fun SmartSettings(onChanged: () -> Unit) {
     val stepPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         steps = ok; Prefs.setSteps(ctx, ok); onChanged()
     }
-    val smsPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    ListItem(
-        headlineContent = { Text("Yer hatırlatıcısı") },
-        supportingContent = { Text("Bir yere uzun aradan sonra gelince son ziyaretini ve notunu hatırlatır") },
+    var channel by remember { mutableStateOf(Prefs.safeChannel(ctx)) }
+    if (part == "remind") ListItem(
+        headlineContent = { Text(L("Yer hatırlatıcısı")) },
+        supportingContent = { Text(L("Bir yere uzun aradan sonra gelince son ziyaretini ve notunu hatırlatır")) },
         trailingContent = { Switch(memory, { memory = it; Prefs.setPlaceMemory(ctx, it) }) }
     )
-    ListItem(
-        headlineContent = { Text("Adım sayacı") },
-        supportingContent = { Text("Telefonun sensöründen günlük adımları kaydeder") },
+    if (part == "remind") ListItem(
+        headlineContent = { Text(L("Adım sayacı")) },
+        supportingContent = { Text(L("Telefonun sensöründen günlük adımları kaydeder")) },
         trailingContent = { Switch(steps, { want ->
             if (want && android.os.Build.VERSION.SDK_INT >= 29 &&
                 androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACTIVITY_RECOGNITION) != android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -691,26 +705,25 @@ private fun SmartSettings(onChanged: () -> Unit) {
             else { steps = want; Prefs.setSteps(ctx, want); onChanged() }
         }) }
     )
-    ListItem(
-        headlineContent = { Text("Eve güvenli varış SMS'i") },
+    if (part == "safe") ListItem(
+        headlineContent = { Text(L("Eve güvenli varış")) },
         supportingContent = {
             Column {
-                Text("Saat $fromH:00'dan sonra eve varınca bu numaraya bir kez \"Eve vardım\" mesajı gider. Boş bırakırsan kapalı.")
+                Text(L("Saat %1\$s:00'dan sonra eve varınca bildirim gelir; dokununca seçtiğin uygulama \"Eve vardım\" mesajıyla açılır, sen gönderirsin. Numara boşsa kapalı.", fromH))
                 OutlinedTextField(phone, { v ->
                     phone = v.filter { it.isDigit() || it == '+' || it == ' ' }; Prefs.setSafePhone(ctx, phone.trim())
-                }, Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, label = { Text("Telefon") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
-                    trailingIcon = {
-                        if (phone.isNotBlank() && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-                            TextButton(onClick = { smsPerm.launch(android.Manifest.permission.SEND_SMS) }) { Text("İzin ver") }
-                    })
+                }, Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true, label = { Text(L("Telefon (ülke koduyla)")) },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
+                Segments(listOf("whatsapp", "sms", "telegram"), channel, { when (it) { "sms" -> "SMS"; "telegram" -> "Telegram"; else -> "WhatsApp" } }) {
+                    channel = it; Prefs.setSafeChannel(ctx, it)
+                }
                 Segments(listOf(20, 21, 22, 23), fromH, { "$it:00" }) { fromH = it; Prefs.setSafeFromHour(ctx, it) }
             }
         }
     )
-    ListItem(
-        headlineContent = { Text("Kayıt sağlığı") },
-        supportingContent = { Text("Son 14 günde ne kadar kayıt alındı, boşluklar neden oldu") },
+    if (part == "health") ListItem(
+        headlineContent = { Text(L("Son 14 günü göster")) },
+        supportingContent = { Text(L("Son 14 günde ne kadar kayıt alındı, boşluklar neden oldu")) },
         modifier = Modifier.clickable { health = true }
     )
     if (health) RecordHealthSheet { health = false }
@@ -744,14 +757,14 @@ private fun RecordHealthSheet(onDismiss: () -> Unit) {
                         // Durağanken seyrek kayıt normal; sadece başında/sonunda veri olmayan uzun boşlukları raporla
                         val inside = ev.filter { it.first in (a - 60_000)..b }.map { it.second }
                         val reason = when {
-                            "boot" in inside -> "Telefon yeniden başlatıldı"
-                            "stop" in inside -> "Kaydı durdurdun"
-                            "no_fix" in inside -> "Konum alınamadı"
-                            "killed" in inside -> "Sistem uygulamayı durdurdu"
-                            ts.isEmpty() || k == 1 || k == edges.size - 1 -> "Kayıt yok · sistem uygulamayı durdurmuş olabilir"
-                            else -> "Sabit kalındı ya da kayıt seyrekleşti"
+                            "boot" in inside -> L("Telefon yeniden başlatıldı")
+                            "stop" in inside -> L("Kaydı durdurdun")
+                            "no_fix" in inside -> L("Konum alınamadı")
+                            "killed" in inside -> L("Sistem uygulamayı durdurdu")
+                            ts.isEmpty() || k == 1 || k == edges.size - 1 -> L("Kayıt yok · sistem uygulamayı durdurmuş olabilir")
+                            else -> L("Sabit kalındı ya da kayıt seyrekleşti")
                         }
-                        if (b - a > 2 * 3_600_000L || !reason.startsWith("Sabit")) gaps += Triple(a, b, reason)
+                        if (b - a > 2 * 3_600_000L || !reason.startsWith(L("Sabit"))) gaps += Triple(a, b, reason)
                     }
                 }
                 val span = (to - from).coerceAtLeast(1)
@@ -760,8 +773,8 @@ private fun RecordHealthSheet(onDismiss: () -> Unit) {
         }
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text("Kayıt sağlığı", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Sabit dururken seyrek kayıt normaldir; uzun boşluklar listelenir.", Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        Text(L("Kayıt sağlığı"), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(L("Sabit dururken seyrek kayıt normaldir; uzun boşluklar listelenir."), Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val l = days
         if (l == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
@@ -772,7 +785,7 @@ private fun RecordHealthSheet(onDismiss: () -> Unit) {
                 val z = java.time.ZoneId.systemDefault()
                 Column(Modifier.padding(vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(java.time.format.DateTimeFormatter.ofPattern("d MMM EEE", java.util.Locale.forLanguageTag("tr")).format(d.date), Modifier.width(96.dp),
+                        Text(java.time.format.DateTimeFormatter.ofPattern("d MMM EEE", TR).format(d.date), Modifier.width(96.dp),
                             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                         LinearProgressIndicator(progress = { d.cover }, Modifier.weight(1f).height(8.dp),
                             color = if (d.cover > 0.8f) Color(0xFF34D399) else if (d.cover > 0.5f) Color(0xFFFBBF24) else Color(0xFFF87171))
@@ -787,3 +800,77 @@ private fun RecordHealthSheet(onDismiss: () -> Unit) {
         Spacer(Modifier.height(16.dp))
     }
 }
+
+
+@Composable
+private fun Group(title: String, status: String, icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable () -> Unit) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable(title) { mutableStateOf(false) }
+    ListItem(
+        leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
+        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+        supportingContent = { Text(status, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+        trailingContent = { Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null) },
+        modifier = Modifier.clickable { open = !open }
+    )
+    androidx.compose.animation.AnimatedVisibility(open) {
+        Column(Modifier.padding(start = 8.dp)) { content() }
+    }
+}
+
+@Composable
+private fun LanguageUnits() {
+    val ctx = LocalContext.current
+    var miles by remember { mutableStateOf(Prefs.miles(ctx)) }
+    var dyn by remember { mutableStateOf(Prefs.dynamicColor(ctx)) }
+    if (Build.VERSION.SDK_INT >= 33) ListItem(
+        headlineContent = { Text(L("Uygulama dili")) },
+        supportingContent = { Text(java.util.Locale.getDefault().displayLanguage) },
+        modifier = Modifier.clickable {
+            try { ctx.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${ctx.packageName}"))) } catch (_: Exception) {}
+        }
+    )
+    ListItem(
+        headlineContent = { Text(L("Mesafe birimi")) },
+        supportingContent = { Segments(listOf(false, true), miles, { if (it) "mil" else "km" }) { miles = it; Prefs.setMiles(ctx, it); Units.miles = it } }
+    )
+    ListItem(
+        headlineContent = { Text(L("Duvar kâğıdı renkleri")) },
+        supportingContent = { Text(L("Roc'un renkleri yerine telefonun renklerini kullan (yeniden açılınca)")) },
+        trailingContent = { Switch(dyn, { dyn = it; Prefs.setDynamicColor(ctx, it) }) }
+    )
+}
+
+@Composable
+private fun About() {
+    val ctx = LocalContext.current
+    ListItem(
+        headlineContent = { Text("Roc ${com.roc.BuildInfo.VERSION}") },
+        supportingContent = { Text(L("Konum geçmişin hiçbir sunucuya gitmez. Reklam yok, abonelik yok.")) }
+    )
+    ListItem(
+        leadingContent = { Icon(Icons.Outlined.BugReport, null) },
+        headlineContent = { Text(L("Sorun bildir")) },
+        supportingContent = { Text(L("Cihaz bilgisi ve son hata kaydı e-postaya eklenir; konum verisi eklenmez")) },
+        modifier = Modifier.clickable { reportProblem(ctx) }
+    )
+}
+
+internal fun reportProblem(ctx: Context) {
+    val body = buildString {
+        appendLine(L("Sorunu kısaca yaz:\n\n\n---"))
+        appendLine("Roc ${com.roc.BuildInfo.VERSION} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        appendLine("${Build.MANUFACTURER} ${Build.MODEL}")
+        appendLine(L("Pil optimizasyonu muaf: ") + isIgnoringBattery(ctx))
+        com.roc.CrashLog.read(ctx)?.let { appendLine(L("\nSon hata:\n") + it.take(6000)) }
+    }
+    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+        .apply { if (SUPPORT_EMAIL.isNotEmpty()) putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL)) }
+        .putExtra(Intent.EXTRA_SUBJECT, "Roc ${com.roc.BuildInfo.VERSION} sorun bildirimi")
+        .putExtra(Intent.EXTRA_TEXT, body)
+    try { ctx.startActivity(i) } catch (_: Exception) {
+        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body), null))
+    }
+}
+
+/** Destek e-postası (Play hesabı açılınca güncellenecek). */
+const val SUPPORT_EMAIL = ""

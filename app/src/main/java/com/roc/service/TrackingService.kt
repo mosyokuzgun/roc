@@ -1,5 +1,7 @@
 package com.roc.service
 
+import com.roc.ui.L
+
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -77,8 +79,8 @@ class TrackingService : Service() {
         )
         val n = NotificationCompat.Builder(this, ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Konum alınamıyor")
-            .setContentText("15 dakikadır konum gelmiyor. Konum servisleri kapalı olabilir.")
+            .setContentTitle(L("Konum alınamıyor"))
+            .setContentText(L("15 dakikadır konum gelmiyor. Konum servisleri kapalı olabilir."))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -228,21 +230,21 @@ class TrackingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val mode = when {
-            !Prefs.smart(this) -> "Sürekli hassas kayıt"
-            moving -> "Hareket halinde"
-            else -> "Sabit · tasarruf modu"
+            !Prefs.smart(this) -> L("Sürekli hassas kayıt")
+            moving -> L("Hareket halinde")
+            else -> L("Sabit · tasarruf modu")
         }
         val detail = Prefs.notifDetail(this) && todayKm >= 0
-        val title = if (detail) String.format(java.util.Locale.forLanguageTag("tr-TR"), "Bugün %.1f km", todayKm) else "Konum kaydediliyor"
+        val title = if (detail) String.format(java.util.Locale.getDefault(), L("Bugün %.1f km"), todayKm) else L("Konum kaydediliyor")
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(title)
-            .setContentText(if (detail) "Kayıtta · $mode" else mode)
+            .setContentText(if (detail) L("Kayıtta · %1\$s", mode) else mode)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setContentIntent(open)
-            .addAction(0, "Durdur", stop)
+            .addAction(0, L("Durdur"), stop)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
@@ -297,14 +299,14 @@ class TrackingService : Service() {
         fun createChannel(c: Context) {
             val nm = c.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Konum kaydı", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Kayıt sürerken gösterilen bildirim"
+                NotificationChannel(CHANNEL, L("Konum kaydı"), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = L("Kayıt sürerken gösterilen bildirim")
                     setShowBadge(false)
                 }
             )
             nm.createNotificationChannel(
-                NotificationChannel(ALERT_CHANNEL, "Uyarılar", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Konum alınamadığında uyarı"
+                NotificationChannel(ALERT_CHANNEL, L("Uyarılar"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = L("Konum alınamadığında uyarı")
                 }
             )
         }

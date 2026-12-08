@@ -68,7 +68,7 @@ fun assignColors(stays: List<com.roc.data.Seg.Stay>, places: List<Place>): Map<L
 
 /** Bir yerin görünen adı: isim verilmiş yer > Ev > İş > null (adres sonra çözülür). */
 fun knownName(lat: Double, lon: Double, places: List<Place>): String? =
-    places.match(lat, lon)?.name ?: (if (Home.near(lat, lon)) "Ev" else if (Home.nearWork(lat, lon)) "İş" else null)
+    places.match(lat, lon)?.name ?: (if (Home.near(lat, lon)) L("Ev") else if (Home.nearWork(lat, lon)) L("İş") else null)
 
 /** Bir günün zaman çizelgesi. */
 fun daySegs(db: com.roc.data.LocationDb, d: java.time.LocalDate): Pair<List<com.roc.data.Pt>, List<com.roc.data.Seg>> {
