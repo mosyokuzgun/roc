@@ -26,6 +26,18 @@ object Prefs {
     /** system | light | dark */
     fun themeMode(c: Context) = sp(c).getString("theme", "system") ?: "system"
     fun setThemeMode(c: Context, v: String) = sp(c).edit().putString("theme", v).apply()
+    // Mesai
+    fun workStartMin(c: Context) = sp(c).getInt("workStart", 9 * 60)
+    fun setWorkStartMin(c: Context, v: Int) = sp(c).edit().putInt("workStart", v).apply()
+    fun workEndMin(c: Context) = sp(c).getInt("workEnd", 18 * 60)
+    fun setWorkEndMin(c: Context, v: Int) = sp(c).edit().putInt("workEnd", v).apply()
+    /** Pzt=bit0 … Paz=bit6 */
+    fun workDays(c: Context) = sp(c).getInt("workDays", 0b0011111)
+    fun setWorkDays(c: Context, v: Int) = sp(c).edit().putInt("workDays", v).apply()
+    fun shiftAsk(c: Context) = sp(c).getBoolean("shiftAsk", true)
+    fun setShiftAsk(c: Context, v: Boolean) = sp(c).edit().putBoolean("shiftAsk", v).apply()
+    fun dayFlag(c: Context, k: String) = sp(c).getLong(k, -1)
+    fun setDayFlag(c: Context, k: String, v: Long) = sp(c).edit().putLong(k, v).apply()
     fun dynamicColor(c: Context) = sp(c).getBoolean("dynamicColor", false)
     fun setDynamicColor(c: Context, v: Boolean) = sp(c).edit().putBoolean("dynamicColor", v).apply()
     fun onboarded(c: Context) = sp(c).getBoolean("onboarded", false)

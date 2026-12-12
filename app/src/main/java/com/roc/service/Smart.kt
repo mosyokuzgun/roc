@@ -45,6 +45,7 @@ object Smart {
         val db = LocationDb.get(c)
         try { capsules(c, db, lat, lon, now) } catch (_: Exception) {}
         try { safeArrival(c, lat, lon, now) } catch (_: Exception) {}
+        try { if (Home.near(lat, lon)) ShiftWatch.onHome(c) } catch (_: Exception) {}
     }
 
     private fun capsules(c: Context, db: LocationDb, lat: Double, lon: Double, now: Long) {

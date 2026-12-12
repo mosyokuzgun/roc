@@ -9,7 +9,7 @@ import java.io.File
 
 /** Şifreli (SQLCipher, AES-256) veritabanı. Parola Android Keystore ile korunur. */
 class LocationDb private constructor(ctx: Context, pass: String) :
-    SQLiteOpenHelper(ctx.applicationContext, DB_NAME, pass.toByteArray(Charsets.US_ASCII), null, 4, 0, null, null, true) {
+    SQLiteOpenHelper(ctx.applicationContext, DB_NAME, pass.toByteArray(Charsets.US_ASCII), null, 5, 0, null, null, true) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -20,9 +20,39 @@ class LocationDb private constructor(ctx: Context, pass: String) :
         createPlaces(db)
         createNotes(db)
         createV4(db)
+        createV5(db)
     }
 
     /** v4: kayıt olayları, günlük adımlar, il/ilçe önbelleği, zaman kapsülü alanları. */
+    /** Mesai defteri: gün başına kullanıcının düzelttiği/girdiği mesai */
+    private fun createV5(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS shifts(day INTEGER PRIMARY KEY, start INTEGER, end INTEGER, breakMin INTEGER NOT NULL DEFAULT 0, " +
+            "reason TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', confirmed INTEGER NOT NULL DEFAULT 0, manual INTEGER NOT NULL DEFAULT 0)")
+    }
+
+    // ---------- Mesai ----------
+    fun shift(day: Long): Shift? = shiftsBetween(day, day + 1)[day]
+
+    fun shiftsBetween(fromDay: Long, toDayExcl: Long): Map<Long, Shift> =
+        readableDatabase.rawQuery("SELECT day,start,end,breakMin,reason,note,confirmed,manual FROM shifts WHERE day>=? AND day<?",
+            arrayOf(fromDay.toString(), toDayExcl.toString())).use { c ->
+            val m = HashMap<Long, Shift>()
+            while (c.moveToNext()) m[c.getLong(0)] = Shift(c.getLong(0), if (c.isNull(1)) null else c.getLong(1), if (c.isNull(2)) null else c.getLong(2),
+                c.getInt(3), c.getString(4), c.getString(5), c.getInt(6) == 1, c.getInt(7) == 1)
+            m
+        }
+
+    fun putShift(s: Shift) {
+        writableDatabase.execSQL("INSERT OR REPLACE INTO shifts(day,start,end,breakMin,reason,note,confirmed,manual) VALUES(?,?,?,?,?,?,?,?)",
+            arrayOf<Any?>(s.day, s.start, s.end, s.breakMin, s.reason, s.note, if (s.confirmed) 1 else 0, if (s.manual) 1 else 0))
+    }
+
+    fun deleteShift(day: Long) { writableDatabase.execSQL("DELETE FROM shifts WHERE day=$day") }
+
+    fun recentReasons(limit: Int = 6): List<String> =
+        readableDatabase.rawQuery("SELECT reason FROM shifts WHERE reason<>'' GROUP BY reason ORDER BY MAX(day) DESC LIMIT $limit", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+
     private fun createV4(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS events(t INTEGER NOT NULL, type TEXT NOT NULL)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_events_t ON events(t)")
@@ -59,6 +89,7 @@ class LocationDb private constructor(ctx: Context, pass: String) :
         }
         if (oldVersion < 3) createNotes(db)
         if (oldVersion < 4) createV4(db)
+        if (oldVersion < 5) createV5(db)
     }
 
     fun insert(p: Pt, alt: Double?) {

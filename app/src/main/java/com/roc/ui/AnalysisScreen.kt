@@ -31,7 +31,7 @@ private val cards = listOf(
     Card(L("Bugün"), Icons.Outlined.Today), Card(L("Bu hafta"), Icons.Outlined.DateRange),
     Card(L("Bu ay"), Icons.Outlined.CalendarMonth), Card(L("Rutin"), Icons.Outlined.Schedule),
     Card(L("Yerler"), Icons.Outlined.Place), Card(L("Isı haritası"), Icons.Outlined.Map),
-    Card(L("Notlar"), Icons.Outlined.EditNote),
+    Card(L("Notlar"), Icons.Outlined.EditNote), Card(L("Mesai defteri"), Icons.Outlined.WorkHistory),
 )
 
 /** Analiz: özet kartları; dokununca ayrıntı sayfası açılır. */
@@ -52,7 +52,7 @@ fun AnalysisScreen() {
             Box(Modifier.weight(1f)) {
                 when (page) {
                     0 -> DayRingScreen(); 1 -> SummaryScreen(); 2 -> MonthScreen(); 3 -> RoutineScreen()
-                    4 -> PlacesScreen(); 5 -> HeatScreen(); else -> NotesScreen()
+                    4 -> PlacesScreen(); 5 -> HeatScreen(); 6 -> NotesScreen(); else -> ShiftScreen()
                 }
             }
         }
@@ -73,6 +73,7 @@ fun AnalysisScreen() {
         AnalysisSearch(db)
         // İlk iki kart geniş, kalanlar ikişerli
         SummaryCard(0, s, Modifier.fillMaxWidth()) { page = it }
+        SummaryCard(7, s, Modifier.fillMaxWidth()) { page = it }
         for (row in listOf(1 to 2, 3 to 4, 5 to 6)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SummaryCard(row.first, s, Modifier.weight(1f)) { page = it }
             SummaryCard(row.second, s, Modifier.weight(1f)) { page = it }
@@ -143,13 +144,17 @@ private fun summaries(ctx: android.content.Context, db: LocationDb): List<Pair<S
     val notes = db.notesBetween(0, Long.MAX_VALUE)
     val notesS = L("%1\$s not", notes.size) to (notes.count { it.capsule && !it.delivered }.takeIf { it > 0 }?.let { L("%1\$s zaman kapsülü bekliyor", it) }
         ?: notes.maxByOrNull { it.start }?.text?.take(40))
-    return listOf(todayS, weekS, monthS, routineS, placesS, heatS, notesS)
+    val wm = loadMonth(ctx, db, YearMonth.now())
+    val shiftS = (if (wm.isEmpty()) L("Kayıt yok") else fmtDuration(wm.sumOf { it.netMs })) to
+        (if (wm.isEmpty()) L("İş'e gidince kendiliğinden dolar") else L("bu ay · %1\$s fazla mesai", fmtDuration(wm.sumOf { it.overtimeMs })) +
+            (wm.count { it.overtimeMs >= 15 * 60_000L && it.reason.isEmpty() }.takeIf { it > 0 }?.let { " · " + L("%1\$s neden eksik", it) } ?: ""))
+    return listOf(todayS, weekS, monthS, routineS, placesS, heatS, notesS, shiftS)
 }
 
 private fun encodeSums(l: List<Pair<String, String?>>) = l.joinToString("\u0001") { it.first + "\u0002" + (it.second ?: "") }
 private fun decodeSums(s: String): List<Pair<String, String?>>? = runCatching {
     s.split("\u0001").map { val p = it.split("\u0002"); p[0] to p.getOrNull(1)?.ifEmpty { null } }
-}.getOrNull()?.takeIf { it.size == 7 }
+}.getOrNull()?.takeIf { it.size == 8 }
 
 /** Arama: tarih ("14.03.2026", "14 mart") → o günü açar; diğer metinler notlarda aranır. */
 @Composable

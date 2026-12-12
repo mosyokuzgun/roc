@@ -59,6 +59,7 @@ class TrackingService : Service() {
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             result.locations.forEach { handle(it) }
+            result.lastLocation?.let { l -> try { ShiftWatch.onLocation(this@TrackingService, l.latitude, l.longitude) } catch (_: Exception) {} }
         }
 
         override fun onLocationAvailability(availability: LocationAvailability) {

@@ -50,6 +50,9 @@
         <receiver
             android:name=".service.SummaryNotifier"
             android:exported="false" />
+        <receiver
+            android:name=".service.ShiftReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
