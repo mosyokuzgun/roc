@@ -109,3 +109,14 @@ fun StatCard(label: String, value: String, modifier: Modifier = Modifier, sub: S
         }
     }
 }
+
+
+/** Tema seçimi (Ayarlar'dan değişince hemen uygulanır). */
+object ThemeMode { val mode = androidx.compose.runtime.mutableStateOf("system") }
+
+@androidx.compose.runtime.Composable
+fun rocDark(): Boolean = when (ThemeMode.mode.value) {
+    "dark" -> true
+    "light" -> false
+    else -> androidx.compose.foundation.isSystemInDarkTheme()
+}

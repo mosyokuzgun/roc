@@ -64,7 +64,7 @@ fun LibreMap(
     update: (MapHandle) -> Unit,
 ) {
     val ctx = LocalContext.current
-    val dark = isSystemInDarkTheme()
+    val dark = rocDark()
     val density = LocalDensity.current
     val readyCb by rememberUpdatedState(onReady)
     val clickCb by rememberUpdatedState(onClick)

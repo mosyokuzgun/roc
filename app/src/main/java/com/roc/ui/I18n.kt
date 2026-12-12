@@ -411,4 +411,9 @@ private val EN: Map<String, String> = hashMapOf(
     "%1\$s bıraktığın not" to "Note you left %1\$s",
     "Buraya gelince hatırlat" to "Remind me here",
     "Bir dahaki gelişinde (en erken yarın) bu not bildirim olarak gelir" to "Next time you arrive (tomorrow at the earliest), this note is shown as a notification",
+    "Tema" to "Theme",
+    "Açık" to "Light",
+    "Koyu" to "Dark",
+    "Sistem" to "System",
+    "Görünüm, dil ve birimler" to "Appearance, language & units",
 )

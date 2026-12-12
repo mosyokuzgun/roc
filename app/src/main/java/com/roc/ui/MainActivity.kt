@@ -169,7 +169,15 @@ private val RocLight = lightColorScheme(
 
 @Composable
 fun RocTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = rocDark()
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
     val ctx = LocalContext.current
     val dynamic = com.roc.data.Prefs.dynamicColor(ctx)
     val scheme = when {

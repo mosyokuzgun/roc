@@ -163,7 +163,13 @@ fun DayScreen() {
     val rangeMode = rangeFrom >= 0
     val date = LocalDate.ofEpochDay(epochDay)
     val today = LocalDate.now()
+    // Bugün: zaman şeridi gece yarısından şu ana kadar (dakikada bir ilerler)
+    var nowMin by remember { mutableLongStateOf(System.currentTimeMillis() / 60_000) }
+    LaunchedEffect(date == today && !rangeMode) {
+        while (date == today && !rangeMode) { kotlinx.coroutines.delay(60_000); nowMin = System.currentTimeMillis() / 60_000 }
+    }
     val period = if (rangeMode) Period(rangeFrom, rangeTo, dailyFrom, dailyTo)
+    else if (date == today) Period(date.startMs(), ((nowMin + 1) * 60_000).coerceIn(date.startMs() + 3_600_000L, date.plusDays(1).startMs()))
     else Period(date.startMs(), date.plusDays(1).startMs())
     val isToday = !rangeMode && date == today
 
@@ -360,7 +366,7 @@ fun DayScreen() {
             val bottomPad = visBottom()
             val st = h.style
             val vd = data
-            val key = "${period.from}-${period.to}-${period.dailyFrom}-$compareDay"
+            val key = "${period.from}-${if (isToday) 0 else period.to}-${period.dailyFrom}-$compareDay"
             val sel = selected
             val moves = ArrayList<Feature>()
             val stops = ArrayList<Feature>()
@@ -879,7 +885,11 @@ private fun DayStrip(
             }
         }
         if (hourLabels) Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (h in listOf("00", "06", "12", "18", "24")) Text(h, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Tam gün: 00–24; süren gün: 00 … şimdi
+            val full = period.to - period.from >= 86_000_000L
+            val labels = if (full) listOf("00", "06", "12", "18", "24")
+                else (0..4).map { i -> fmtTime(period.from + (period.to - period.from) * i / 4) }.let { l -> listOf("00") + l.drop(1).dropLast(1).map { it.take(2) } + l.last() }
+            for (h in labels) Text(h, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

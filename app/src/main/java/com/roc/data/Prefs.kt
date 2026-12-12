@@ -23,6 +23,9 @@ object Prefs {
 
     // ---- Uygulama kilidi ----
     fun lockEnabled(c: Context) = sp(c).getBoolean("lock", true)
+    /** system | light | dark */
+    fun themeMode(c: Context) = sp(c).getString("theme", "system") ?: "system"
+    fun setThemeMode(c: Context, v: String) = sp(c).edit().putString("theme", v).apply()
     fun dynamicColor(c: Context) = sp(c).getBoolean("dynamicColor", false)
     fun setDynamicColor(c: Context, v: Boolean) = sp(c).edit().putBoolean("dynamicColor", v).apply()
     fun onboarded(c: Context) = sp(c).getBoolean("onboarded", false)

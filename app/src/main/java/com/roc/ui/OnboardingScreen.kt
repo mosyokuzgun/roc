@@ -64,7 +64,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
 
 @Composable
 private fun Welcome(onNext: () -> Unit) {
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = rocDark()
     val primary = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
         Spacer(Modifier.height(24.dp))

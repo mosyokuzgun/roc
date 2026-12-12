@@ -328,7 +328,7 @@ fun SettingsScreen() {
         Group(L("Gizlilik ve güvenlik"), (if (Prefs.lockEnabled(ctx)) L("Kilit açık") else L("Kilit kapalı")) + (if (Prefs.geocode(ctx)) L(" · adresler açık") else L(" · adresler kapalı")), Icons.Outlined.Lock) {
             PrivacySettings()
         }
-        Group(L("Dil ve birimler"), java.util.Locale.getDefault().displayLanguage.replaceFirstChar { it.uppercase() } + " · " + if (Prefs.miles(ctx)) "mil" else "km", Icons.Outlined.Language) {
+        Group(L("Görünüm, dil ve birimler"), java.util.Locale.getDefault().displayLanguage.replaceFirstChar { it.uppercase() } + " · " + if (Prefs.miles(ctx)) "mil" else "km", Icons.Outlined.Language) {
             LanguageUnits()
         }
         Group(L("Hakkında"), "Roc ${com.roc.BuildInfo.VERSION}", Icons.Outlined.Info) {
@@ -832,6 +832,13 @@ private fun LanguageUnits() {
         modifier = Modifier.clickable {
             try { ctx.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${ctx.packageName}"))) } catch (_: Exception) {}
         }
+    )
+    var theme by remember { mutableStateOf(Prefs.themeMode(ctx)) }
+    ListItem(
+        headlineContent = { Text(L("Tema")) },
+        supportingContent = { Segments(listOf("system", "light", "dark"), theme, { when (it) { "light" -> L("Açık"); "dark" -> L("Koyu"); else -> L("Sistem") } }) {
+            theme = it; Prefs.setThemeMode(ctx, it); ThemeMode.mode.value = it
+        } }
     )
     ListItem(
         headlineContent = { Text(L("Mesafe birimi")) },
