@@ -76,7 +76,7 @@ fun DayRingScreen() {
             Home.load(ctx, db)
             val from = date.startMs()
             val pts = db.between(from, date.plusDays(1).startMs())
-            val segs = Timeline.build(pts)
+            val segs = extendToNow(date, Timeline.build(pts))
             val places = db.places()
             val stays = segs.filterIsInstance<Seg.Stay>()
             val colors = HashMap<Long, Color>(); val names = HashMap<Long, String>()
@@ -97,8 +97,19 @@ fun DayRingScreen() {
             val homeStays = stays.filter { names[it.start] == L("Ev") }
             val firstOut = homeStays.firstOrNull { it != stays.last() }?.let { L("Evden ilk çıkış") to it.end }
                 ?: stays.firstOrNull()?.takeIf { stays.size > 1 }?.let { L("İlk çıkış") to it.end }
-            val lastIn = homeStays.lastOrNull { it != stays.first() }?.let { L("Eve son dönüş") to it.start }
-                ?: stays.lastOrNull()?.takeIf { stays.size > 1 }?.let { L("Son varış") to it.start }
+            // Sağ kart her zaman ne anlattığını söyler
+            val lastSeg = segs.lastOrNull()
+            val lastStay = stays.lastOrNull()
+            // "~" ile başlayan etiket: süregelen durum, saat "…'dan beri" diye gösterilir
+            val lastIn = when {
+                date == today && lastSeg is Seg.Move -> "~" + L("Yolda") to lastSeg.start
+                date == today && lastStay != null && names[lastStay.start] != L("Ev") ->
+                    "~" + L("Şu an · %1\$s", names[lastStay.start] ?: "") to lastStay.start
+                stays.size < 2 -> null
+                lastStay != null && names[lastStay.start] == L("Ev") -> L("Eve dönüş") to lastStay.start
+                lastStay != null -> L("Son durak · %1\$s", names[lastStay.start] ?: "") to lastStay.start
+                else -> null
+            }
             RingData(segs, from, Stats.pathDistance(pts), totals.size, moving, colors, names, legend, firstOut, lastIn)
         }
     }
@@ -155,8 +166,13 @@ fun DayRingScreen() {
             for (h in listOfNotNull(d.firstOut, d.lastIn)) Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp)
             ) {
-                Text(h.first, style = MaterialTheme.typography.labelMedium, color = labelColor)
-                Text(fmtTime(h.second), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                val ongoing = h.first.startsWith("~")
+                Text(h.first.removePrefix("~"), style = MaterialTheme.typography.labelMedium, color = labelColor, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    if (ongoing && !isTr()) Text(L("'dan beri") + " ", Modifier.padding(bottom = 3.dp), style = MaterialTheme.typography.labelMedium, color = labelColor)
+                    Text(fmtTime(h.second), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (ongoing && isTr()) Text(" " + L("'dan beri"), Modifier.padding(bottom = 3.dp), style = MaterialTheme.typography.labelMedium, color = labelColor)
+                }
             }
         }
         // Gün nerede geçti

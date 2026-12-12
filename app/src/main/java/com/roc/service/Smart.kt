@@ -44,7 +44,6 @@ object Smart {
     fun onArrival(c: Context, lat: Double, lon: Double, now: Long = System.currentTimeMillis()) {
         val db = LocationDb.get(c)
         try { capsules(c, db, lat, lon, now) } catch (_: Exception) {}
-        try { memory(c, db, lat, lon, now) } catch (_: Exception) {}
         try { safeArrival(c, lat, lon, now) } catch (_: Exception) {}
     }
 
@@ -52,7 +51,9 @@ object Smart {
         for (n in db.capsulesNear(lat, lon, 200.0)) {
             if (now - n.created < 24 * 3600_000L) continue
             val when_ = Instant.ofEpochMilli(n.created).atZone(ZoneId.systemDefault()).toLocalDate()
-            notify(c, (n.id % 10_000 + 2000).toInt(), L("Zaman kapsülü · %1\$s bıraktın", ago(when_)), n.text)
+            val place = com.roc.ui.knownName(lat, lon, db.places()) ?: n.label
+            notify(c, (n.id % 10_000 + 2000).toInt(),
+                (place?.let { "$it · " } ?: "") + L("%1\$s bıraktığın not", ago(when_)), n.text)
             db.markDelivered(n.id)
         }
     }
@@ -63,11 +64,20 @@ object Smart {
         val past = db.near(lat, lon, 150.0).filter { it.t < now - 2 * 3600_000L }
         val visits = Timeline.visits(past)
         val last = visits.lastOrNull() ?: return
-        if (now - last.second < 24 * 3600_000L) return
-        val lastDay = Instant.ofEpochMilli(last.second).atZone(ZoneId.systemDefault()).toLocalDate()
         val note = db.notesNear(lat, lon, 150.0).firstOrNull { !it.capsule }
-        val text = L("Buraya son %1\$s geldin · %2\$s. ziyaretin", ago(lastDay), visits.size + 1) + (note?.let { "\nNotun: ${it.text}" } ?: "")
-        notify(c, 1999, L("Tekrar hoş geldin"), text)
+        val name = com.roc.ui.knownName(lat, lon, db.places())
+        // Benzinlik, market gibi kısa uğrak yerlerinde susar: notu ya da adı yoksa
+        // en az bir kez 30 dk'dan uzun kalınmış ve son gelişin üzerinden 2 hafta geçmiş olmalı
+        if (note == null && name == null) {
+            if (visits.none { it.second - it.first >= 30 * 60_000L }) return
+            if (now - last.second < 14 * 24 * 3600_000L) return
+            if (visits.size > 15) return
+        } else if (now - last.second < 24 * 3600_000L) return
+        val lastDay = Instant.ofEpochMilli(last.second).atZone(ZoneId.systemDefault()).toLocalDate()
+        val place = name ?: com.roc.ui.shortAddress(c, lat, lon)
+        val title = if (place != null) L("Tekrar hoş geldin · %1\$s", place) else L("Tekrar hoş geldin")
+        val text = L("Buraya son %1\$s geldin · %2\$s. ziyaretin", ago(lastDay), visits.size + 1) + (note?.let { "\n" + L("Notun: ") + it.text } ?: "")
+        notify(c, 1999, title, text)
     }
 
     /** Saat aralığında mı? Aralık gece yarısını aşabilir (ör. 21:00–06:00); o zaman sabahki kısım önceki güne sayılır. */

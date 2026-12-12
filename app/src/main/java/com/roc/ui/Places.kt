@@ -73,5 +73,15 @@ fun knownName(lat: Double, lon: Double, places: List<Place>): String? =
 /** Bir günün zaman çizelgesi. */
 fun daySegs(db: com.roc.data.LocationDb, d: java.time.LocalDate): Pair<List<com.roc.data.Pt>, List<com.roc.data.Seg>> {
     val pts = db.between(d.startMs(), d.plusDays(1).startMs())
-    return pts to com.roc.data.Timeline.build(pts)
+    return pts to extendToNow(d, com.roc.data.Timeline.build(pts))
+}
+
+/** Devam eden günde, kayıt açıkken son durak "şimdi"ye kadar sürer (sabitken kayıt seyrek olduğundan son nokta geride kalır). */
+fun extendToNow(d: java.time.LocalDate, segs: List<com.roc.data.Seg>): List<com.roc.data.Seg> {
+    if (d != java.time.LocalDate.now() || segs.isEmpty() || !com.roc.data.TrackingState.running.value) return segs
+    val last = segs.last() as? com.roc.data.Seg.Stay ?: return segs
+    val now = System.currentTimeMillis()
+    // Uzun süredir hiç kayıt yoksa (servis durmuş olabilir) uzatma
+    if (now - last.stop.end > 3 * 3_600_000L || now <= last.stop.end) return segs
+    return segs.dropLast(1) + com.roc.data.Seg.Stay(last.stop.copy(end = now))
 }

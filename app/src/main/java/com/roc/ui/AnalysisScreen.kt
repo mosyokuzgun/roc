@@ -39,6 +39,8 @@ private val cards = listOf(
 @Composable
 fun AnalysisScreen() {
     var page by rememberSaveable { mutableIntStateOf(-1) }
+    val navPage by NavBus.openAnalysis.collectAsState()
+    LaunchedEffect(navPage) { navPage?.let { page = it; NavBus.openAnalysis.value = null } }
     if (page >= 0) {
         BackHandler { page = -1 }
         Column(Modifier.fillMaxSize()) {

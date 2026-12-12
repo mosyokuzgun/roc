@@ -97,9 +97,10 @@ class SummaryNotifier : BroadcastReceiver() {
             return L("Bu hafta %1\$s yol, %2\$s yeni yer.", km(dist), newPlaces)
         }
 
-        private fun post(c: Context, id: Int, title: String, text: String) {
+        private fun post(c: Context, id: Int, title: String, text: String, page: Int) {
             val open = PendingIntent.getActivity(
-                c, id, Intent(c, MainActivity::class.java),
+                c, id, Intent(c, MainActivity::class.java).putExtra(com.roc.data.NavBus.EXTRA_PAGE, page)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             val n = NotificationCompat.Builder(c, CHANNEL)
@@ -113,8 +114,8 @@ class SummaryNotifier : BroadcastReceiver() {
             try { c.getSystemService(NotificationManager::class.java).notify(id, n) } catch (_: SecurityException) {}
         }
 
-        fun postDaily(c: Context) = post(c, 101, L("Günün özeti"), dailyText(c))
-        fun postWeekly(c: Context) = post(c, 102, L("Haftanın özeti"), weeklyText(c))
+        fun postDaily(c: Context) = post(c, 101, L("Günün özeti"), dailyText(c), 0)
+        fun postWeekly(c: Context) = post(c, 102, L("Haftanın özeti"), weeklyText(c), 1)
 
         /** Açık olan özetler için bir sonraki alarmı kurar (kapalıysa iptal eder). */
         fun schedule(c: Context) {

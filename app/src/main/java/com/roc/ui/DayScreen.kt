@@ -132,6 +132,8 @@ private class ViewData(
     val places: List<Place>,
     val addresses: Map<Long, String>,
     val notes: List<Note> = emptyList(),
+    /** Durak başlangıcı → "İlk kez" / "8 ay sonra" (sadece önemli dönüşlerde) */
+    val tags: Map<Long, String> = emptyMap(),
 ) {
     fun noteFor(s: Seg.Stay): Note? = notes.firstOrNull { it.belongsTo(s.stop) }
     val stays get() = groups.flatMap { g -> g.segs.filterIsInstance<Seg.Stay>() }
@@ -216,8 +218,10 @@ fun DayScreen() {
                 else raw.filter { val t = it.t.toLocalTime(); period.inWindow(t.hour * 60 + t.minute) }
             }
             val groups = pts.groupBy { Instant.ofEpochMilli(it.t).atZone(zone).toLocalDate() }
-                .map { (d, list) -> DayGroup(d, Timeline.build(list), Stats.pathDistance(list)) }
-            ViewData(pts, groups, groups.sumOf { it.distance }, db.places(), old?.addresses ?: emptyMap(), db.notesBetween(period.from, period.to))
+                .map { (d, list) -> DayGroup(d, if (period.hasDaily) Timeline.build(list) else extendToNow(d, Timeline.build(list)), Stats.pathDistance(list)) }
+            val places = db.places()
+            ViewData(pts, groups, groups.sumOf { it.distance }, places, old?.addresses ?: emptyMap(), db.notesBetween(period.from, period.to),
+                if (groups.size > 3) emptyMap() else visitTags(db, groups.flatMap { it.segs }.filterIsInstance<Seg.Stay>(), places))
         }
         data = base; loadedFor = period
         if (!cursorUsed) {
@@ -904,7 +908,14 @@ private fun TimelineRow(
                             color = if (label == null) muted else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
-                        Text("${fmtTime(s.start)} – ${fmtTime(s.end)}", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${fmtTime(s.start)} – ${fmtTime(s.end)}", style = MaterialTheme.typography.bodySmall, color = muted)
+                            d.tags[s.start]?.let { tag ->
+                                Text(tag, Modifier.padding(start = 8.dp).clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 1.dp),
+                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                     }
                     Text(fmtDuration(s.stop.durationMs), style = MaterialTheme.typography.labelLarge, color = muted)
                     Box {
@@ -1042,4 +1053,35 @@ private fun MiniStat(value: String, label: String, modifier: Modifier) {
         Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
+}
+
+
+/**
+ * Önemli dönüşler: her yerin kendi ritmine göre. Ev, İş ve 30 dk'dan kısa duraklar etiketlenmez.
+ * "İlk kez" sadece en az 60 günlük kayıt varsa söylenir (yoksa her yer "ilk" görünürdü).
+ */
+private fun visitTags(db: com.roc.data.LocationDb, stays: List<Seg.Stay>, places: List<Place>): Map<Long, String> {
+    val history = db.firstTime()?.let { System.currentTimeMillis() - it } ?: 0L
+    val out = HashMap<Long, String>()
+    for (s in stays) {
+        val st = s.stop
+        if (st.durationMs < 30 * 60_000L) continue
+        if (com.roc.data.Home.near(st.lat, st.lon) || com.roc.data.Home.nearWork(st.lat, st.lon)) continue
+        val past = com.roc.data.Timeline.visits(db.near(st.lat, st.lon, 150.0).filter { it.t < st.start - 30 * 60_000L })
+            .filter { it.second - it.first >= 10 * 60_000L }
+        if (past.isEmpty()) { if (history > 60L * 86_400_000L) out[s.start] = L("İlk kez"); continue }
+        val gap = st.start - past.last().second
+        val days = gap / 86_400_000L
+        if (days < 30) continue
+        // Yerin olağan aralığı (ziyaretler arası ortanca); seyrek gelinen yerde bile 3 katı aşılmalı
+        val gaps = past.zipWithNext { a, b -> b.first - a.second }.sorted()
+        val usual = gaps.getOrNull(gaps.size / 2) ?: 0L
+        if (usual > 0 && gap < usual * 3) continue
+        out[s.start] = when {
+            days >= 365 -> L("%1\$s yıl sonra", days / 365)
+            days >= 60 -> L("%1\$s ay sonra", days / 30)
+            else -> L("%1\$s gün sonra", days)
+        }
+    }
+    return out
 }

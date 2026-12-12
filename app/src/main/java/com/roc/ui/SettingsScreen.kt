@@ -693,11 +693,6 @@ private fun SmartSettings(part: String, onChanged: () -> Unit = {}) {
     }
     var channel by remember { mutableStateOf(Prefs.safeChannel(ctx)) }
     if (part == "remind") ListItem(
-        headlineContent = { Text(L("Yer hatırlatıcısı")) },
-        supportingContent = { Text(L("Bir yere uzun aradan sonra gelince son ziyaretini ve notunu hatırlatır")) },
-        trailingContent = { Switch(memory, { memory = it; Prefs.setPlaceMemory(ctx, it) }) }
-    )
-    if (part == "remind") ListItem(
         headlineContent = { Text(L("Adım sayacı")) },
         supportingContent = { Text(L("Telefonun sensöründen günlük adımları kaydeder")) },
         trailingContent = { Switch(steps, { want ->

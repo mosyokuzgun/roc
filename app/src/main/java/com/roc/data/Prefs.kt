@@ -101,4 +101,7 @@ object TrackingState {
 /** Sekmeler arası L("şu güne git") isteği. */
 object NavBus {
     val openDay = MutableStateFlow<java.time.LocalDate?>(null)
+    /** Analiz'de açılacak detay sayfası (0 Bugün, 1 Bu hafta …) */
+    val openAnalysis = MutableStateFlow<Int?>(null)
+    const val EXTRA_PAGE = "open_analysis_page"
 }

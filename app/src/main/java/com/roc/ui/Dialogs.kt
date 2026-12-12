@@ -301,8 +301,8 @@ fun NoteDialog(
                 Row(Modifier.fillMaxWidth().clickable { capsule = !capsule }.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(capsule, { capsule = it })
                     Column {
-                        Text(L("Zaman kapsülü"), style = MaterialTheme.typography.bodyMedium)
-                        Text(L("Buraya tekrar geldiğimde (en erken yarın) bildirim olarak göster"),
+                        Text(L("Buraya gelince hatırlat"), style = MaterialTheme.typography.bodyMedium)
+                        Text(L("Bir dahaki gelişinde (en erken yarın) bu not bildirim olarak gelir"),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

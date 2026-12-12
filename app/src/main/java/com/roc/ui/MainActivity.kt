@@ -1,6 +1,7 @@
 package com.roc.ui
 
 import android.os.Build
+import android.content.Intent
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
@@ -57,7 +58,18 @@ import com.roc.data.TrackingState
 import com.roc.service.TrackingService
 
 class MainActivity : FragmentActivity() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        routeIntent(intent)
+    }
+
+    private fun routeIntent(i: Intent?) {
+        val p = i?.getIntExtra(com.roc.data.NavBus.EXTRA_PAGE, -1) ?: -1
+        if (p >= 0) { com.roc.data.NavBus.openAnalysis.value = p; i?.removeExtra(com.roc.data.NavBus.EXTRA_PAGE) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) routeIntent(intent)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         applyRecentsPrivacy()
@@ -118,6 +130,8 @@ private fun AppRoot() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val navDay by com.roc.data.NavBus.openDay.collectAsState()
     androidx.compose.runtime.LaunchedEffect(navDay) { if (navDay != null) tab = 0 }
+    val navPage by com.roc.data.NavBus.openAnalysis.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(navPage) { if (navPage != null) tab = 1 }
     Scaffold(
         bottomBar = {
             CompactBar(tabs.map { Triple(it.title, it.on, it.off) }, tab) { tab = it }
